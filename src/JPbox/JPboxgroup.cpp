@@ -7,6 +7,7 @@
 #include "jp_box_factory.h"
 #include "jp_box_screen.h"
 #include "jp_box_youtube.h"
+#include "jp_box_webrender.h"
 #include "jp_box_text.h"
 #include "jp_box_analogcolor.h"
 #include "../JPutils/jp_textwrap.h"
@@ -410,6 +411,7 @@ string JPboxgroup::makeNameFromDirectory(const string &directory) const
 	if (directory == "analogColor") return "ANALOG COLOR";
 	if (directory == "textSource") return "TEXTO";
 	if (directory == "youtubeVideo") return "YOUTUBE";
+	if (directory == "webRender") return "WEBRENDER";
 	if (directory.find("camdepth") != std::string::npos)
 	{
 		// Checked first for the same reason the box dispatch is: "camdepth"
@@ -3400,6 +3402,7 @@ void JPboxgroup::draw_paramswindow()
 			JPdragobject::setMouseOverride(ofVec2f(-10000.0f, -10000.0f));
 
         if (auto *analog=dynamic_cast<JPbox_analogcolor *>(inspectorBox)) analog->drawInspector();
+        if (auto *webrender=dynamic_cast<JPbox_webrender *>(inspectorBox)) webrender->drawInspector();
         if (auto *text = dynamic_cast<JPbox_text *>(inspectorBox)) {
             text->drawEditor([this,text](const string &before,const string &after){
                 if(before==after)return;
@@ -3521,6 +3524,33 @@ void JPboxgroup::draw_paramswindow()
 			jp_constants::p_font.drawString(status,
 				panelLeft + 12.0f,
 				kinectStreamButtons[0].getBottom() + 16.0f);
+		}
+
+		// Fuente de captura compartida: Kinect v2 o Azure Kinect.
+		if (inspectorBox->usesDepthCapture())
+		{
+			const vector<string> sourceLabels = JPbox_kinect2::sourceLabels();
+			const JPbox_kinect2::Source source = JPbox_kinect2::captureSource();
+			for (size_t i = 0; i < sourceLabels.size() && i < captureSourceButtons.size(); ++i)
+			{
+				const bool selected = (int)source == (int)i;
+				const bool hovered = captureSourceButtons[i].inside(ofGetMouseX(), ofGetMouseY());
+				ofSetColor(selected ? COL_ACCENT_CYAN_DIM : (hovered ? COL_BG_HOVER : COL_BG_INPUT));
+				ofDrawRectRounded(captureSourceButtons[i], 3.0f);
+				ofNoFill();
+				ofSetColor(selected ? COL_ACCENT_CYAN : COL_BORDER_MUTED);
+				ofDrawRectRounded(captureSourceButtons[i], 3.0f);
+				ofFill();
+				ofSetColor(selected ? COL_TEXT_PRIMARY : COL_TEXT_SECONDARY);
+				jp_constants::p_font.drawString(sourceLabels[i],
+					captureSourceButtons[i].getCenter().x -
+						jp_constants::p_font.stringWidth(sourceLabels[i]) / 2.0f,
+					captureSourceButtons[i].getCenter().y +
+						jp_constants::p_font.stringHeight(sourceLabels[i]) / 2.0f - 2.0f);
+			}
+			ofSetColor(JPbox_kinect2::sourceAvailable(source) ? COL_ACCENT_GREEN : COL_ACCENT_GOLD);
+			jp_constants::p_font.drawString("FUENTE: " + JPbox_kinect2::sourceStatus(source),
+				panelLeft + 12.0f, captureSourceButtons[0].getBottom() + 16.0f);
 		}
 
 		for (int i = 0; i < controllers.size(); i++)
@@ -3999,6 +4029,8 @@ void JPboxgroup::update(){
         }
         if (auto *youtube = dynamic_cast<JPbox_youtube *>(node))
             if (!enabled) youtube->suspend();
+        if (auto *webrender = dynamic_cast<JPbox_webrender *>(node))
+            webrender->setCaptureActive(enabled);
         if(auto *particles=dynamic_cast<JPbox_kinectparticles *>(node)) particles->setCaptureActive(enabled);
         if(auto *group=dynamic_cast<JPbox_preset *>(node))for(auto *child:group->boxes)stopHiddenScreens(child,enabled);
     };
@@ -4813,6 +4845,10 @@ void JPboxgroup::update_mousePressed(int mouseButton)
             if(analog->clickInspector(ofGetMouseX(),ofGetMouseY())){markCueDraftDirty(cueSelectedIndex());setControllers();return;}
 
     if(mouseButton==OF_MOUSE_BUTTON_LEFT && inspectorBodyContains(ofGetMouseX(),ofGetMouseY()))
+        if(auto *webrender=dynamic_cast<JPbox_webrender *>(inputInspectorBox))
+            if(webrender->clickInspector(ofGetMouseX(),ofGetMouseY())){markCueDraftDirty(cueSelectedIndex());setControllers();return;}
+
+    if(mouseButton==OF_MOUSE_BUTTON_LEFT && inspectorBodyContains(ofGetMouseX(),ofGetMouseY()))
         if(auto *text=dynamic_cast<JPbox_text *>(inputInspectorBox))
             if(text->clickEditor(ofGetMouseX(),ofGetMouseY())){setControllers();return;}
 
@@ -5160,6 +5196,18 @@ void JPboxgroup::update_mousePressed(int mouseButton)
 					inspectorBox->setInspectorChoice(i);
                     if(dynamic_cast<JPbox_kinectparticles*>(inspectorBox)){inspectorScrollY=0;setControllers();return;}
 					markCueDraftDirty(cueSelectedIndex());
+					return;
+				}
+			}
+		}
+		{
+			const int sources = std::min<int>((int)JPbox_kinect2::sourceLabels().size(),
+				(int)captureSourceButtons.size());
+			for (int i = 0; i < sources; ++i)
+			{
+				if (captureSourceButtons[i].inside(ofGetMouseX(), ofGetMouseY()))
+				{
+					JPbox_kinect2::setCaptureSource((JPbox_kinect2::Source)i);
 					return;
 				}
 			}
@@ -6123,6 +6171,11 @@ void JPboxgroup::setControllers(){
             inspectorBodyViewport.width-2*inspectorLayout.contentPadding);
         layoutCursor+=analog->inspectorHeight();
     }
+    if(auto *webrender=dynamic_cast<JPbox_webrender *>(inspectorBox)) {
+        webrender->layoutInspector(inspectorBodyViewport.x+inspectorLayout.contentPadding,layoutCursor,
+            inspectorBodyViewport.width-2*inspectorLayout.contentPadding);
+        layoutCursor+=webrender->inspectorHeight();
+    }
     if(auto *text=dynamic_cast<JPbox_text *>(inspectorBox)) {
         text->layoutEditor(inspectorBodyViewport.x+inspectorLayout.contentPadding,layoutCursor,
             inspectorBodyViewport.width-2*inspectorLayout.contentPadding);
@@ -6180,6 +6233,22 @@ void JPboxgroup::setControllers(){
 		{
 			kinectStreamButtons[i].set(left + i * (width + gap),
 				layoutCursor, width, 26.0f);
+		}
+		layoutCursor += 54.0f + controllerRowGap;
+	}
+	// Fila de fuente de captura: cualquier nodo que lea profundidad puede
+	// cambiar entre Kinect v2 y Azure Kinect sin salir del inspector.
+	for (ofRectangle &button : captureSourceButtons) button.set(0, 0, 0, 0);
+	if (inspectorBox->usesDepthCapture())
+	{
+		const int sourceCount = (int)JPbox_kinect2::sourceLabels().size();
+		const float left = inspectorBodyViewport.x + inspectorLayout.contentPadding;
+		const float gap = 4.0f;
+		const float width = (inspectorBodyViewport.width - 2*inspectorLayout.contentPadding -
+			gap * (sourceCount - 1)) / sourceCount;
+		for (int i = 0; i < sourceCount; ++i)
+		{
+			captureSourceButtons[i].set(left + i * (width + gap), layoutCursor, width, 26.0f);
 		}
 		layoutCursor += 54.0f + controllerRowGap;
 	}
@@ -8239,7 +8308,7 @@ void JPboxgroup::groupSelectedBoxes()
 	// destroyed the originals, so it could not be undone. The boxes are
 	// transplanted alive instead, and JPbox_preset::save() writes this file when
 	// the session is saved.
-	const string outputPath = "data/groups/group_" +
+	const string outputPath = "groups/group_" +
 		ofGetTimestampString() + ".xml";
 
 	JPbox_preset *newPreset = new JPbox_preset();

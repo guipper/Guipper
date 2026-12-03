@@ -168,6 +168,7 @@
     </ClCompile>
     <ClCompile Include="src\JPutils\jp_audio_loopback.cpp"><Filter>src\JPutils</Filter></ClCompile>
     <ClCompile Include="src\JPutils\jp_hand_tracking.cpp"><Filter>src\JPutils</Filter></ClCompile>
+    <ClCompile Include="src\JPutils\jp_kinect_azure.cpp"><Filter>src\JPutils</Filter></ClCompile>
     <ClCompile Include="src\JPgui\jp_hand_panel.cpp"><Filter>src\JPgui</Filter></ClCompile>
     <ClCompile Include="src\JPutils\jp_audio_analyzer.cpp">
       <Filter>src\JPutils</Filter>
@@ -320,6 +321,9 @@
       <Filter>src\JPgui</Filter>
     </ClCompile>
     <ClCompile Include="src\JPgui\jp_shader_editor.cpp">
+      <Filter>src\JPgui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\JPgui\jp_shadereditor_sync.cpp">
       <Filter>src\JPgui</Filter>
     </ClCompile>
   </ItemGroup>
@@ -832,6 +836,9 @@
     <ClInclude Include="src\JPgui\jp_shader_editor.h">
       <Filter>src\JPgui</Filter>
     </ClInclude>
+    <ClInclude Include="src\JPgui\jp_shadereditor_sync.h">
+      <Filter>src\JPgui</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="icon.rc" />
@@ -846,12 +853,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\JPbox\jp_box_youtube.cpp"><Filter>src\JPbox</Filter></ClCompile>
+    <ClCompile Include="src\JPbox\jp_box_webrender.cpp"><Filter>src\JPbox</Filter></ClCompile>
     <ClCompile Include="src\JPbox\jp_box_text.cpp"><Filter>src\JPbox</Filter></ClCompile>
     <ClCompile Include="src\JPbox\jp_box_analogcolor.cpp"><Filter>src\JPbox</Filter></ClCompile>
     <ClCompile Include="src\JPbox\jp_box_dvd.cpp"><Filter>src\JPbox</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\JPbox\jp_box_youtube.h"><Filter>src\JPbox</Filter></ClInclude>
+    <ClInclude Include="src\JPbox\jp_box_webrender.h"><Filter>src\JPbox</Filter></ClInclude>
     <ClInclude Include="src\JPbox\jp_box_text.h"><Filter>src\JPbox</Filter></ClInclude>
     <ClInclude Include="src\JPbox\jp_box_analogcolor.h"><Filter>src\JPbox</Filter></ClInclude>
     <ClInclude Include="src\JPbox\jp_box_dvd.h"><Filter>src\JPbox</Filter></ClInclude>

@@ -220,6 +220,7 @@
     <ClCompile Include="src\JPgui\jp_exposebutton.cpp" />
     <ClCompile Include="src\JPgui\jp_complexslider.cpp" />
     <ClCompile Include="src\JPgui\jp_shader_editor.cpp" />
+    <ClCompile Include="src\JPgui\jp_shadereditor_sync.cpp" />
     <ClCompile Include="src\JPgui\jp_tooglelist.cpp" />
     <ClCompile Include="src\JPbox\jp_box_ndi.cpp" />
     <ClCompile Include="src\JPbox\jp_box_shader.cpp" />
@@ -253,6 +254,7 @@
     <ClCompile Include="src\JPutils\jp_audio_loopback.cpp" />
     <ClCompile Include="src\JPgui\jp_hand_panel.cpp" />
     <ClCompile Include="src\JPutils\jp_hand_tracking.cpp" />
+    <ClCompile Include="src\JPutils\jp_kinect_azure.cpp" />
     <ClCompile Include="src\JPutils\jp_audio_analyzer.cpp" />
     <ClCompile Include="src\JPutils\jp_persistence_test.cpp" />
     <ClCompile Include="src\JPutils\jp_uishot.cpp" />
@@ -338,6 +340,7 @@
     <ClInclude Include="src\JPgui\jp_toogle.h" />
     <ClInclude Include="src\JPgui\jp_exposebutton.h" />
     <ClInclude Include="src\JPgui\jp_shader_editor.h" />
+    <ClInclude Include="src\JPgui\jp_shadereditor_sync.h" />
     <ClInclude Include="src\JPgui\jp_controller.h" />
     <ClInclude Include="src\JPgui\jp_bang.h" />
     <ClInclude Include="src\JPgui\jp_gl_state.h" />
@@ -388,6 +391,7 @@
     <ClInclude Include="src\JPutils\jp_shader_globals.h" />
     <ClInclude Include="src\JPutils\jp_help_content.h" />
     <ClInclude Include="src\JPutils\jp_pointer.h" />
+    <ClInclude Include="src\JPutils\jp_kinect_azure.h" />
     <ClInclude Include="src\JPutils\jp_fbohandler.h" />
     <ClInclude Include="src\JPutils\jp_dragobject.h" />
     <ClInclude Include="src\JPutils\jp_parametergroup.h" />
@@ -503,12 +507,14 @@
   </ProjectExtensions>
   <ItemGroup>
     <ClCompile Include="src\JPbox\jp_box_youtube.cpp" />
+    <ClCompile Include="src\JPbox\jp_box_webrender.cpp" />
     <ClCompile Include="src\JPbox\jp_box_text.cpp" />
     <ClCompile Include="src\JPbox\jp_box_analogcolor.cpp" />
     <ClCompile Include="src\JPbox\jp_box_dvd.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\JPbox\jp_box_youtube.h" />
+    <ClInclude Include="src\JPbox\jp_box_webrender.h" />
     <ClInclude Include="src\JPbox\jp_box_text.h" />
     <ClInclude Include="src\JPbox\jp_box_analogcolor.h" />
     <ClInclude Include="src\JPbox\jp_box_dvd.h" />
