@@ -2145,6 +2145,32 @@ namespace
 bool jp_persistence_test::run(ofApp &app)
 {
 	const char *testMode = std::getenv("GUIPPER_PERSISTENCE_TEST");
+    if(testMode&&string(testMode)=="disregula") {
+        bool passed=true;
+        auto check=[&](bool ok,const string &label){if(!ok)ofLogError("disregula-test")<<label;passed&=ok;};
+        const int oldW=jp_constants::renderWidth,oldH=jp_constants::renderHeight;
+        jp_constants::renderWidth=640;jp_constants::renderHeight=360;
+        for(const auto &entry:std::vector<std::pair<string,int>>{{"disregula-gi2p",27},{"disregula-gip",45}}){
+            app.boxes.clear();
+            check(app.boxes.load(ofToDataPath("savefiles/disregula/"+entry.first+".xml",true))==JPboxgroup::LoadResult::Success,entry.first+" loads");
+            const int expected=entry.second;
+            check(app.boxes.boxes.size()==size_t(expected),entry.first+" preserves all supported boxes");
+            JPbox_shader *letters=nullptr;
+            for(auto *box:app.boxes.boxes)if(auto *shader=dynamic_cast<JPbox_shader*>(box)){
+                check(shader->shader.isLoaded(),entry.first+" shader "+box->name);
+                if(box->name=="letter_columns")letters=shader;
+            }
+            for(int frame=0;frame<60;++frame){app.boxes.update();ofSleepMillis(10);}
+            check(letters!=nullptr,"letter_columns exists");
+            if(letters){ofPixels pixels;letters->fbo.readToPixels(pixels);size_t lit=0;
+                for(size_t i=0;i+3<pixels.size();i+=4)lit+=pixels[i]+pixels[i+1]+pixels[i+2]>30;
+                check(lit>100,"letters produce visible output");
+                ofSaveImage(pixels,ofToDataPath(entry.first+"-letters.png",true));
+            }
+        }
+        app.boxes.clear();jp_constants::renderWidth=oldW;jp_constants::renderHeight=oldH;
+        ofLogNotice("disregula-test")<<(passed?"PASS":"FAIL");return passed;
+    }
     if(testMode&&string(testMode)=="hands") {
         bool passed=true;auto check=[&](bool ok,const char *label){if(!ok)ofLogError("hands-test")<<label;passed=passed&&ok;};
         jp::AppPaths::current()=jp::AppPaths::discover(ofToDataPath("",true));
