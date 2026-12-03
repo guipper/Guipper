@@ -1428,6 +1428,19 @@ namespace
                 check(result.a>=253,"FINAL opaque background alpha");
             }
         }
+        // Transparent PNGs can contain white RGB: displacement must retain alpha.
+        for(const string name:{"mixdisplace","mixdisplace2","mixdisplacescalefalopa"}) {
+            JPbox_shader effect;effect.setup("shaders/blending/"+name+".frag",name);effect.setonoff(true);
+            check(effect.shader.isLoaded(),name+" compiles");
+            effect.fbohandlergroup.setFboPointer(&input,&sourceName,0);
+            effect.fbohandlergroup.setFboPointer(&input,&sourceName,1);
+            for(int alpha:{0,128,255}) {
+                input.begin();ofClear(255,255,255,alpha);input.end();effect.updateFBO();
+                ofPixels pixels;effect.fbo.readToPixels(pixels);
+                check(pixels.isAllocated()&&std::abs(int(pixels.getColor(32,32).a)-alpha)<=2,name+" preserves PNG alpha "+ofToString(alpha));
+            }
+            effect.clear();
+        }
         app.boxes.clear();app.boxes.setTransitionDurationMs(oldTransition);jp_constants::renderWidth=oldW;jp_constants::renderHeight=oldH;
         ofLogNotice("shader-alpha-chain")<<"passed="<<passed;return passed;
     }
