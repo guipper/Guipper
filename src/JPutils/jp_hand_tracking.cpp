@@ -10,6 +10,13 @@
 #include <fstream>
 #include <mutex>
 #include <thread>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <io.h>
+#endif
 #ifdef __linux__
 #include <fcntl.h>
 #include <poll.h>
@@ -105,7 +112,112 @@ struct Service {
   }
  }
 
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
+#if defined(_WIN32)
+using PipeHandle = HANDLE;
+// Windows wants the argument in double quotes and the backslashes that precede
+// a quote escaped; the runtime path lives under %LOCALAPPDATA% and can have
+// spaces.
+static std::string quoteArgument(const std::string &text){
+ std::string out="\"";
+ for(size_t i=0;i<text.size();++i){
+  size_t slashes=0;
+  while(i<text.size()&&text[i]=='\\'){++i;++slashes;}
+  if(i==text.size()){out.append(slashes*2,'\\');break;}
+  if(text[i]=='"'){out.append(slashes*2+1,'\\');out+='"';}
+  else{out.append(slashes,'\\');out+=text[i];}
+ }
+ out+='"';return out;
+}
+static std::wstring widenText(const std::string &text){
+ if(text.empty())return {};
+ const int size=MultiByteToWideChar(CP_UTF8,0,text.c_str(),int(text.size()),nullptr,0);
+ std::wstring wide(size,L'\0');
+ MultiByteToWideChar(CP_UTF8,0,text.c_str(),int(text.size()),wide.data(),size);
+ return wide;
+}
+#else
+using PipeHandle = int;
+static const PipeHandle kInvalidPipe = -1;
+#endif
+
+#if defined(_WIN32)
+ // The worker is a console program with binary pipes, as on Linux. Nothing here
+ // touches the Service mutex except pause(), so a slow frame never blocks
+ // publishing a snapshot.
+ struct Process {
+  PipeHandle input=INVALID_HANDLE_VALUE,output=INVALID_HANDLE_VALUE;HANDLE child=nullptr,group=nullptr;
+  std::string pending;
+  ~Process(){close();}
+  void close(){
+   if(input!=INVALID_HANDLE_VALUE){CloseHandle(input);input=INVALID_HANDLE_VALUE;}
+   if(output!=INVALID_HANDLE_VALUE){CloseHandle(output);output=INVALID_HANDLE_VALUE;}
+   // EOF on stdin makes worker.py return; only then may the tree be killed.
+   if(child){if(WaitForSingleObject(child,1500)!=WAIT_OBJECT_0)TerminateProcess(child,1);CloseHandle(child);child=nullptr;}
+   if(group){CloseHandle(group);group=nullptr;} // KILL_ON_JOB_CLOSE
+  }
+  bool launch(const std::string &dir,bool body){
+   const std::string python=dir+"\\venv\\Scripts\\python.exe",script=dir+"\\worker.py",
+    model=dir+(body?"\\pose_landmarker_lite.task":"\\hand_landmarker.task"),detector=body?"body":"hands";
+   SECURITY_ATTRIBUTES inheritable{sizeof(SECURITY_ATTRIBUTES),nullptr,TRUE};
+   HANDLE inRead=nullptr,inWrite=nullptr,outRead=nullptr,outWrite=nullptr;
+   // 1 MB: a 960x540x3 frame fits without stalling the writer.
+   if(!CreatePipe(&inRead,&inWrite,&inheritable,1<<20))return false;
+   if(!CreatePipe(&outRead,&outWrite,&inheritable,1<<20)){CloseHandle(inRead);CloseHandle(inWrite);return false;}
+   SetHandleInformation(inWrite,HANDLE_FLAG_INHERIT,0);
+   SetHandleInformation(outRead,HANDLE_FLAG_INHERIT,0);
+   STARTUPINFOW si{};si.cb=sizeof(si);si.dwFlags=STARTF_USESTDHANDLES|STARTF_USESHOWWINDOW;
+   si.wShowWindow=SW_HIDE;si.hStdInput=inRead;si.hStdOutput=outWrite;si.hStdError=GetStdHandle(STD_ERROR_HANDLE);
+   PROCESS_INFORMATION pi{};
+   std::wstring command=widenText(quoteArgument(python)+" "+quoteArgument(script)+" "+quoteArgument(model)+" "+detector),
+    workdir=widenText(dir);
+   // Started suspended so it enters the job before running any Python: a parent
+   // crash must not leave python.exe behind.
+   if(!CreateProcessW(nullptr,command.data(),nullptr,nullptr,TRUE,CREATE_NO_WINDOW|CREATE_SUSPENDED,nullptr,workdir.c_str(),&si,&pi)){
+    CloseHandle(inRead);CloseHandle(inWrite);CloseHandle(outRead);CloseHandle(outWrite);return false;
+   }
+   CloseHandle(inRead);CloseHandle(outWrite);
+   group=CreateJobObjectW(nullptr,nullptr);
+   if(group){
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
+    limit.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    SetInformationJobObject(group,JobObjectExtendedLimitInformation,&limit,sizeof(limit));
+    AssignProcessToJobObject(group,pi.hProcess);
+   }
+   ResumeThread(pi.hThread);CloseHandle(pi.hThread);
+   child=pi.hProcess;input=inWrite;output=outRead;return true;
+  }
+  // Writes go out in 64 KB blocks so the deadline is checked between blocks;
+  // reads use PeekNamedPipe because anonymous pipes cannot be polled.
+  bool transfer(Service &s,uint64_t g,PipeHandle pipe,void *data,size_t size,bool writing,double deadline){
+   auto *bytes=static_cast<unsigned char*>(data);size_t done=0;
+   while(done<size&&!s.cancelled(g)&&now()<deadline){
+    DWORD moved=0,chunk=DWORD(std::min<size_t>(size-done,65536));
+    if(writing){if(!WriteFile(pipe,bytes+done,chunk,&moved,nullptr)||!moved)return false;done+=moved;continue;}
+    DWORD available=0;
+    if(!PeekNamedPipe(pipe,nullptr,0,nullptr,&available,nullptr))return false;
+    if(!available){s.pause(2);continue;}
+    if(!ReadFile(pipe,bytes+done,std::min<DWORD>(chunk,available),&moved,nullptr)||!moved)return false;
+    done+=moved;
+   }
+   return done==size;
+  }
+  bool line(Service &s,uint64_t g,std::string &line,double deadline){
+   while(!s.cancelled(g)&&now()<deadline){
+    auto e=pending.find('\n');
+    if(e!=std::string::npos){line=pending.substr(0,e);pending.erase(0,e+1);return true;}
+    if(pending.size()>65536)return false;
+    DWORD available=0;
+    if(!PeekNamedPipe(output,nullptr,0,nullptr,&available,nullptr))return false;
+    if(!available){s.pause(2);continue;}
+    char buffer[4096];DWORD read=0;
+    if(!ReadFile(output,buffer,sizeof(buffer),&read,nullptr)||!read)return false;
+    pending.append(buffer,read);
+   }
+   return false;
+  }
+ };
+#else
  struct Process {
   pid_t pid=-1;int input=-1,output=-1;std::string pending;
   ~Process(){if(input>=0)::close(input);if(output>=0)::close(output);if(pid>0){kill(pid,SIGKILL);int status;while(waitpid(pid,&status,0)<0&&errno==EINTR){}}}
@@ -138,16 +250,29 @@ struct Service {
    }return false;
   }
  };
+#endif
  void real(uint64_t g){
   if(key.kind!=SourceKind::KinectRGB&&key.kind!=SourceKind::KinectIR&&key.kind!=SourceKind::Camera){status(key.kind==SourceKind::IPhoneLidar?"iPhone LiDAR solo alimenta Publico":"Fuente no compatible. Seleccionar otra fuente.",g);return;}
   const bool body=key.detector==Detector::Body;
   FrameProvider frames;{std::lock_guard<std::mutex> l(mutex);frames=provider;}
-  const char *custom=getenv("GUIPPER_HAND_RUNTIME"),*xdg=getenv("XDG_DATA_HOME"),*home=getenv("HOME");
+  const char *custom=getenv("GUIPPER_HAND_RUNTIME");
+#if defined(_WIN32)
+  const char *local=getenv("LOCALAPPDATA");
+  std::string dir=custom?custom:std::string(local?local:".")+"/Guipper/hand-tracking";
+  const char *pythonPath="/venv/Scripts/python.exe";
+  const char *installer="scripts/install_hand_tracking_windows.ps1";
+  auto readable=[](const std::string &path){return _access(path.c_str(),4)==0;};
+#else
+  const char *xdg=getenv("XDG_DATA_HOME"),*home=getenv("HOME");
   std::string dir=custom?custom:std::string(xdg?xdg:((std::string(home?home:".")+"/.local/share").c_str()))+"/Guipper/hand-tracking";
-  for(auto file:{"/venv/bin/python","/worker.py",body?"/pose_landmarker_lite.task":"/hand_landmarker.task"})if(access((dir+file).c_str(),R_OK)){status("Runtime ausente: scripts/install_hand_tracking_linux.sh",g);return;}
+  const char *pythonPath="/venv/bin/python";
+  const char *installer="scripts/install_hand_tracking_linux.sh";
+  auto readable=[](const std::string &path){return access(path.c_str(),R_OK)==0;};
+#endif
+  for(auto file:{pythonPath,"/worker.py",body?"/pose_landmarker_lite.task":"/hand_landmarker.task"})if(!readable(dir+file)){status(std::string("Runtime ausente: ")+installer,g);return;}
   Process process;if(!process.launch(dir,body)){status("Error al iniciar Python",g);return;}
   std::string line;if(!process.line(*this,g,line,now()+30)){status("Error: runtime no responde al iniciar",g);return;}
-  try{auto ready=ofJson::parse(line);if(ready.value("protocol",0)!=2||ready.value("detector",std::string("hands"))!=(body?"body":"hands")||(body&&ready.value("max_bodies",0)!=MaxBodies))throw std::runtime_error("protocolo");}catch(...){status("Actualizar runtime: scripts/install_hand_tracking_linux.sh",g);return;}
+  try{auto ready=ofJson::parse(line);if(ready.value("protocol",0)!=2||ready.value("detector",std::string("hands"))!=(body?"body":"hands")||(body&&ready.value("max_bodies",0)!=MaxBodies))throw std::runtime_error("protocolo");}catch(...){status(std::string("Actualizar runtime: ")+installer,g);return;}
   std::shared_ptr<KinectV2CaptureSource> source;std::shared_ptr<void> lease;
   std::shared_ptr<JPCameraCaptureSource> camera;
   Associator assoc;BodyAssociator bodyAssoc;uint64_t serial=0,dropped=0;double last=0;const double started=now();
@@ -164,7 +289,7 @@ struct Service {
     }else if(!source){source=JPbox_kinect2::acquireSharedCapture();if(reconnecting.exchange(false))JPbox_kinect2::reconnectShared(source);lease=JPbox_kinect2::handLease(source,infrared);}
    }
    auto f=frames?frames():key.kind==SourceKind::Camera?(camera?camera->frame():nullptr):JPbox_kinect2::handFrame(source,infrared);
-   if(!f||now()-f->captured>1){status(key.kind==SourceKind::Camera?(camera?camera->status():"Seleccionar una camara"):"Sin camara: "+JPbox_kinect2::captureStatus(source),g);pause(40);continue;}
+   if(!f||now()-f->captured>1){status(key.kind==SourceKind::Camera?(camera?camera->status():(key.device.empty()?"Seleccionar una camara":"Camara guardada ausente. Actualizar camaras.")):"Sin camara: "+JPbox_kinect2::captureStatus(source),g);pause(40);continue;}
    if(f->captured<started){pause(5);continue;}
    if(f->serial==serial){pause(3);continue;}
    if(serial&&f->serial>serial+1)dropped+=f->serial-serial-1;serial=f->serial;
@@ -222,10 +347,10 @@ struct Service {
      for(auto &b:s.bodies)simulatedMotion[b.player-1].update(b,s.captured);
      if(s.bodies.empty())for(auto &motion:simulatedMotion)motion.clear();
      publish(std::move(s),g);pause(33);}continue;}
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
    dormant=false;real(g);if(dormant)handled=0;
 #else
-   status("Captura no disponible en esta plataforma",g);
+   status("Seguimiento disponible en Windows y Linux con runtime instalado",g);
 #endif
   }
  }
@@ -254,9 +379,9 @@ void reconnect(const Source &source){
 void shutdown(){for(auto &entry:registry())entry.second->close();}
 uint64_t session(const Source &source){return service(source).generation;}
 void beginFrame(){
-#ifdef TARGET_LINUX
+ // Render thread: on Windows this opens and pumps the tracking cameras, since
+ // DirectShow graphs may not be built from the tracking worker.
  JPbox_cam::collectCameraTextures();
-#endif
  for(auto &entry:registry()){auto &s=*entry.second;std::lock_guard<std::mutex> l(s.mutex);s.current=s.published;s.previousUsers.swap(s.users);s.users.clear();if(s.current.captured>0&&now()-s.current.captured>.25)s.current.status="Resultado vencido";}
 }
 void demand(const Source &source,const void *consumer){auto &s=service(source);s.wanted=now();if(consumer)s.users.insert(consumer);}
@@ -274,10 +399,13 @@ bool simulation(const Source &source){return service(source).mode==2;}
 void simulateLoss(bool v,const Source &source){service(source).loss=v;}
 size_t consumers(const Source &source){return service(source).previousUsers.size();}
 std::vector<SourceInfo> sources(){
- std::vector<SourceInfo> result={{{SourceKind::KinectRGB,{}} ,"Kinect RGB",JPbox_kinect2::isDriverAvailable()},{{SourceKind::KinectIR,{}} ,"Kinect infrarrojo (experimental)",JPbox_kinect2::isDriverAvailable()},{{SourceKind::IPhoneLidar,{}},"iPhone LiDAR (Record3D)",JPbox_iphonelidar::isDriverAvailable()}};
-#ifdef TARGET_LINUX
+ // Kinect RGB is the same device whichever backend serves it, so the label says
+ // which one is active instead of letting "Iniciar" fail with the other's error.
+ const auto backend=JPbox_kinect2::captureSource();
+ const std::string backendName=backend==JPbox_kinect2::Source::Azure?"Azure Kinect":"Kinect v2";
+ const bool kinectReady=JPbox_kinect2::sourceAvailable(backend);
+ std::vector<SourceInfo> result={{{SourceKind::KinectRGB,{}} ,"Kinect RGB · "+backendName,kinectReady},{{SourceKind::KinectIR,{}} ,"Kinect infrarrojo (experimental) · "+backendName,kinectReady},{{SourceKind::IPhoneLidar,{}},"iPhone LiDAR (Record3D)",JPbox_iphonelidar::isDriverAvailable()}};
  auto cameras=JPbox_cam::handCameraSources();result.insert(result.end(),cameras.begin(),cameras.end());
-#endif
  return result;
 }
 void refreshSources(){JPbox_cam::rescanCameraDevices();}

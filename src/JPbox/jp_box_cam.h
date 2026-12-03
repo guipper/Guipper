@@ -5,8 +5,10 @@
 #include "jp_media_state.h"
 #include "defines.h"
 #include "../JPutils/jp_hand_tracking.h"
+#include "../JPutils/jp_camera_key.h"
 #include "../JPutils/jp_parametergroup.h"
 #include "../JPutils/jp_fbohandler.h"
+#include <mutex>
 //#include "Shaderrender.h"
 
 // One open grabber per physical device, shared by every box that wants it.
@@ -30,20 +32,33 @@ public:
 	const ofTexture &getTexture() const;
 	bool hasTexture() const;
 
+	// Tracking taps the same device on every platform. On Windows the grabber is
+	// still opened and pumped only by updateOnce() on the render thread.
+	std::shared_ptr<const jp_hand::Frame> frame() const;
+	string status() const;
+	void reconnect();
+	const string &deviceKey() const;
+
 #ifdef TARGET_LINUX
  struct State;
  JPCameraCaptureSource(const string &key,int width,int height);
- std::shared_ptr<const jp_hand::Frame> frame()const;
- string status()const;
- void reconnect();
 private:
  std::shared_ptr<State> state;
 #else
 private:
  int deviceId = -1;
+	int camWidth = 640;
+	int camHeight = 480;
+	string key;
+	string statusText = "Iniciando camara";
 	ofVideoGrabber grabber;
 	bool initialized = false;
+	bool reconnectRequested = false;
+	uint64_t serial = 0;
 	uint64_t lastUpdateFrame;
+	double lastFrameTime = 0;
+	mutable std::mutex frameMutex;
+	std::shared_ptr<const jp_hand::Frame> trackingFrame;
 #endif
 };
 
@@ -78,12 +93,12 @@ public:
 	static vector<int> availableCameraIds();
 	static string cameraLabel(int deviceId);
 	static uint64_t cameraRescanCount();
-#ifdef TARGET_LINUX
- static std::shared_ptr<JPCameraCaptureSource> acquireCameraByKey(const string &key,int width=1280,int height=720);
- static vector<jp_hand::SourceInfo> handCameraSources();
- static void collectCameraTextures();
- static void shutdownCameraSources();
-#endif
+	static std::shared_ptr<JPCameraCaptureSource> acquireCameraByKey(const string &key, int width = 1280, int height = 720);
+	static vector<jp_hand::SourceInfo> handCameraSources();
+	// Linux: discards textures of dead sources. Windows: also pumps the cameras
+	// Seguimiento asked for, because their grabber may only run here.
+	static void collectCameraTextures();
+	static void shutdownCameraSources();
 
 	// Which /dev/video devices currently have a live capture source, and how
 	// many boxes are sharing each one. Exposed for the debug panel: the pool is

@@ -601,6 +601,7 @@ void JPboxgroup::setup(ofTrueTypeFont &_font, int &_activerender)
 	transition.setup();
 	lasttime_sequence = ofGetElapsedTimeMillis();
 	activeSequence = false;
+	sequenceViewPath.clear();
 	durationGalleryMs = 1200.0f;
 	setupGalleryDurationSlider();
 	setupDefaultCuePanelLayout();
@@ -1194,7 +1195,9 @@ void JPboxgroup::setupGalleryDurationSlider()
 }
 void JPboxgroup::drawGalleryDurationSlider()
 {
-	if (!activeSequence)
+	// El slider es de la vista armada, no del main: dentro de un boxgroup sin
+	// secuencia no tiene por qué aparecer.
+	if (!isSequenceArmedOnCurrentView())
 	{
 		return;
 	}
@@ -4352,25 +4355,260 @@ void JPboxgroup::update(){
         ofGetTargetFrameRate()>0?ofGetTargetFrameRate():60.))
         ofLogNotice("transition") << qualityMixer.state().reason();
 		//activeSequence = true;
-		const float sequenceIntervalMs = std::max(durationGalleryMs, 16.0f);
-		if (activeSequence && 
-			ofGetElapsedTimeMillis() - lasttime_sequence > sequenceIntervalMs && 
-			boxes.size() > 2) {
-			lasttime_sequence = ofGetElapsedTimeMillis();
-			cout << "SEQ ACTIVADA. CAMBIO A " << *activerender << endl;
-			cout << "boxes.size() " << boxes.size() << endl;
+		updateSequence();
+}
 
-			int idx = *activerender + 1;
-			if (*activerender > boxes.size() - 2) {
-				idx = 0;
+// SECUENCIA / GALERÍA. Antes esto sólo miraba `boxes` y `activerender`, o sea
+// el grafo principal: armar la secuencia dentro de un boxgroup no hacía nada.
+// Ahora la vista armada se resuelve por ruta, así un grupo cicla sus propios
+// hijos y sigue ciclando aunque estés mirando otra pestaña.
+void JPboxgroup::updateSequence()
+{
+	if (!activeSequence)
+	{
+		return;
+	}
+	// Un cue es un borrador congelado del grafo: la secuencia no pelea con él,
+	// se reanuda sola cuando el cue se cierra.
+	if (hasCue())
+	{
+		return;
+	}
+
+	vector<JPbox *> *list = boxesForPath(sequenceViewPath);
+	int *active = activeRenderPointerForPath(sequenceViewPath);
+	if (list == nullptr || active == nullptr)
+	{
+		// La vista armada ya no existe (grupo borrado o disuelto): se suelta
+		// sola en vez de quedar encendida sin hacer nada.
+		activeSequence = false;
+		sequenceViewPath.clear();
+		return;
+	}
+	if (list->size() < 2)
+	{
+		return;
+	}
+
+	const float sequenceIntervalMs = std::max(durationGalleryMs, 16.0f);
+	if (ofGetElapsedTimeMillis() - lasttime_sequence < sequenceIntervalMs)
+	{
+		return;
+	}
+
+	// Siguiente índice VIVO: una caja borrada deja nullptr y frenaría la
+	// secuencia para siempre en ese índice.
+	const int count = (int)list->size();
+	int idx = *active + 1;
+	if (idx < 0 || idx >= count)
+	{
+		idx = 0;
+	}
+	for (int steps = 0; steps < count &&
+		((*list)[idx] == nullptr || idx == *active); steps++)
+	{
+		idx = (idx + 1) % count;
+	}
+	if ((*list)[idx] == nullptr)
+	{
+		return;
+	}
+
+	lasttime_sequence = ofGetElapsedTimeMillis();
+
+	if (sequenceViewPath.empty())
+	{
+		// MAIN conserva el comportamiento de siempre: cambia el render activo y
+		// deja las cajas encendidas (una cámara o un video apagado se congela
+		// y volver a prenderlo cuesta un frame).
+		requestSetActiveRender(idx);
+		return;
+	}
+
+	JPbox_preset *preset = presetAtPath(sequenceViewPath);
+	if (preset == nullptr)
+	{
+		return;
+	}
+	// 1x1 dentro del grupo: el que no está activo se apaga. El crossfade del
+	// grupo arranca solo al ver que cambió activeRender.
+	preset->activeRender = idx;
+	applySequenceActiveOnly(preset, idx);
+}
+
+// Apaga todo lo que no participa del render activo del grupo. La cadena de
+// entrada del activo queda prendida: un shader apagado no dibuja y el de
+// abajo se quedaría leyendo su último frame (imagen congelada).
+void JPboxgroup::applySequenceActiveOnly(JPbox_preset *preset, int activeIndex)
+{
+	if (preset == nullptr)
+	{
+		return;
+	}
+	const int count = (int)preset->boxes.size();
+	if (activeIndex < 0 || activeIndex >= count)
+	{
+		return;
+	}
+
+	// Dependencias por PUNTERO de FBO, nunca por nombre: dos cajas pueden
+	// llamarse igual y el nombre elegiría al productor equivocado.
+	vector<bool> keep(count, false);
+	vector<int> pending;
+	pending.push_back(activeIndex);
+	while (!pending.empty())
+	{
+		const int index = pending.back();
+		pending.pop_back();
+		if (index < 0 || index >= count) continue;
+		if (keep[index]) continue;
+		JPbox *consumer = preset->boxes[index];
+		if (consumer == nullptr) continue;
+		keep[index] = true;
+		for (int inlet = 0; inlet < consumer->fbohandlergroup.getSize(); ++inlet)
+		{
+			if (!consumer->fbohandlergroup.getisPointerSet(inlet)) continue;
+			ofFbo *input =
+				consumer->fbohandlergroup.getFboPointerReference(inlet);
+			for (int source = 0; source < count; ++source)
+			{
+				if (preset->boxes[source] != nullptr &&
+					&preset->boxes[source]->fbo == input)
+				{
+					pending.push_back(source);
+					break;
+				}
 			}
-			else {
-				idx = *activerender + 1;
-			}
-			requestSetActiveRender(idx);
-			// Keep all boxes running in cycle mode so animated sources don't "freeze"
-			// while waiting to become active again.
 		}
+	}
+
+	for (int i = 0; i < count; i++)
+	{
+		if (preset->boxes[i] != nullptr)
+		{
+			preset->boxes[i]->setonoff(keep[i]);
+		}
+	}
+}
+
+void JPboxgroup::toggleSequenceForCurrentView()
+{
+	if (activeSequence && sequenceViewPath == activeGroupPath)
+	{
+		disarmSequence();
+		return;
+	}
+
+	// Armar en otra vista desarma la anterior: dos secuencias peleando por el
+	// mismo grupo no tienen sentido.
+	if (activeSequence)
+	{
+		disarmSequence();
+	}
+
+	activeSequence = true;
+	sequenceViewPath = activeGroupPath;
+	lasttime_sequence = ofGetElapsedTimeMillis();
+
+	// Arrancar con todo prendido; el primer cambio llega un intervalo después.
+	vector<JPbox *> *list = boxesForPath(sequenceViewPath);
+	if (list != nullptr)
+	{
+		for (int i = 0; i < (int)list->size(); i++)
+		{
+			if ((*list)[i] != nullptr)
+			{
+				(*list)[i]->setonoff(true);
+			}
+		}
+	}
+}
+
+void JPboxgroup::disarmSequence()
+{
+	if (activeSequence)
+	{
+		// La secuencia apagó cajas con activeOnly; se devuelven a ON en la
+		// vista que estaba armada, no en la que estés mirando ahora.
+		vector<JPbox *> *list = boxesForPath(sequenceViewPath);
+		if (list != nullptr)
+		{
+			for (int i = 0; i < (int)list->size(); i++)
+			{
+				if ((*list)[i] != nullptr)
+				{
+					(*list)[i]->setonoff(true);
+				}
+			}
+		}
+	}
+	activeSequence = false;
+	sequenceViewPath.clear();
+}
+
+bool JPboxgroup::isSequenceArmedOnCurrentView() const
+{
+	return activeSequence && sequenceViewPath == activeGroupPath;
+}
+
+string JPboxgroup::sequenceViewLabel() const
+{
+	if (sequenceViewPath.empty())
+	{
+		return "MAIN";
+	}
+	JPbox_preset *preset = presetAtPath(sequenceViewPath);
+	return preset != nullptr ? preset->name : "missing group";
+}
+
+JPbox_preset *JPboxgroup::presetAtPath(const vector<int> &path) const
+{
+	if (path.empty())
+	{
+		return nullptr;
+	}
+	if (path[0] < 0 || path[0] >= (int)boxes.size())
+	{
+		return nullptr;
+	}
+	JPbox *box = boxes[path[0]];
+	if (box == nullptr || box->getTipo() != JPbox::PRESETBOX)
+	{
+		return nullptr;
+	}
+	JPbox_preset *preset = static_cast<JPbox_preset *>(box);
+	for (size_t depth = 1; depth < path.size(); depth++)
+	{
+		int idx = path[depth];
+		if (idx < 0 || idx >= (int)preset->boxes.size() ||
+			preset->boxes[idx] == nullptr ||
+			preset->boxes[idx]->getTipo() != JPbox::PRESETBOX)
+		{
+			return nullptr;
+		}
+		preset = static_cast<JPbox_preset *>(preset->boxes[idx]);
+	}
+	return preset;
+}
+
+vector<JPbox *> *JPboxgroup::boxesForPath(const vector<int> &path)
+{
+	if (path.empty())
+	{
+		return &boxes;
+	}
+	JPbox_preset *preset = presetAtPath(path);
+	return preset != nullptr ? &preset->boxes : nullptr;
+}
+
+int *JPboxgroup::activeRenderPointerForPath(const vector<int> &path)
+{
+	if (path.empty())
+	{
+		return activerender;
+	}
+	JPbox_preset *preset = presetAtPath(path);
+	return preset != nullptr ? &preset->activeRender : nullptr;
 }
 void JPboxgroup::setDurationGalleryMs(float _ms)
 {
@@ -7057,18 +7295,21 @@ void JPboxgroup::listenToOsc(string _dir, float _val){
 	}
 
 	if (_dir == "/setactivecycle") {
-		activeSequence = !activeSequence;
-		if (activeSequence) {
-			for (int i = 0; i < boxes.size(); i++) {
-				boxes[i]->setonoff(true);
-			}
-		}
+		// Se arma en la vista que está abierta: dentro de un boxgroup cicla sus
+		// hijos 1x1 y deja apagado el resto; en MAIN cicla las cajas de arriba.
+		toggleSequenceForCurrentView();
 	}
 
 	if (_dir == "/disablegallerymode") {
-		activeSequence = false;
-		for (int i = 0; i < boxes.size(); i++) {
-			boxes[i]->setonoff(true);
+		if (activeSequence)
+		{
+			disarmSequence();
+		}
+		else
+		{
+			for (int i = 0; i < (int)boxes.size(); i++) {
+				if (boxes[i] != nullptr) boxes[i]->setonoff(true);
+			}
 		}
 	}
 
@@ -7884,6 +8125,7 @@ void JPboxgroup::clear()
 	transition.setFboPointer1(nullptr);
 	transition.setFboPointer2(nullptr);
 	activeSequence = false;
+	sequenceViewPath.clear();
 	finalQuickImages = JPQuickImageStackState();
 	finalQuickImageRenderer.clear();
 	if (finalQuickImageFbo.isAllocated()) finalQuickImageFbo.clear();
@@ -8070,6 +8312,7 @@ bool JPboxgroup::deleteBoxAtIndex(int index, JPGraphDetachedBox *detachedOut)
 		clearCue();
 		*activerender = 0;
 		activeSequence = false;
+		sequenceViewPath.clear();
 		transition.setFboPointer1(nullptr);
 		transition.setFboPointer2(nullptr);
 	}
@@ -8308,7 +8551,10 @@ void JPboxgroup::groupSelectedBoxes()
 	// destroyed the originals, so it could not be undone. The boxes are
 	// transplanted alive instead, and JPbox_preset::save() writes this file when
 	// the session is saved.
-	const string outputPath = "data/groups/group_" +
+	//
+	// Sin el prefijo legacy data/: esa ruta se resolvía contra la raíz del
+	// perfil y terminaba en data/data/groups, donde la carga no la buscaba.
+	const string outputPath = "groups/group_" +
 		ofGetTimestampString() + ".xml";
 
 	JPbox_preset *newPreset = new JPbox_preset();

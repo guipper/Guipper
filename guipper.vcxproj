@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
-    <ProjectConfiguration Include="Debug|Win32">
-      <Configuration>Debug</Configuration>
-      <Platform>Win32</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="Debug|x64">
       <Configuration>Debug</Configuration>
       <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|Win32">
-      <Configuration>Release</Configuration>
-      <Platform>Win32</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Release|x64">
       <Configuration>Release</Configuration>
@@ -102,7 +94,7 @@
       <WarningLevel>Level3</WarningLevel>
       <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);src;src\JPbox;src\JPgui;src\JPutils;..\..\..\addons\ofxMidi\src;..\..\..\addons\ofxMidi\libs\rtmidi;..\..\..\addons\ofxNDI\libs\NDI\include;..\..\..\addons\ofxNDI\src;..\..\..\addons\ofxOsc\libs;..\..\..\addons\ofxOsc\libs\oscpack;..\..\..\addons\ofxOsc\libs\oscpack\src;..\..\..\addons\ofxOsc\libs\oscpack\src\ip;..\..\..\addons\ofxOsc\libs\oscpack\src\ip\posix;..\..\..\addons\ofxOsc\libs\oscpack\src\ip\win32;..\..\..\addons\ofxOsc\libs\oscpack\src\osc;..\..\..\addons\ofxOsc\src</AdditionalIncludeDirectories>
       <CompileAs>CompileAsCpp</CompileAs>
-      <ObjectFileName>$(IntDir)%(RelativeDir)</ObjectFileName>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);OSC_HOST_LITTLE_ENDIAN;FREEIMAGE_LIB</PreprocessorDefinitions>
     </ClCompile>
     <Link>
@@ -124,7 +116,7 @@
       <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);src;src\JPbox;src\JPgui;src\JPutils;..\..\..\addons\ofxMidi\src;..\..\..\addons\ofxMidi\libs\rtmidi;..\..\..\addons\ofxNDI\libs\NDI\include;..\..\..\addons\ofxNDI\src;..\..\..\addons\ofxOsc\libs;..\..\..\addons\ofxOsc\libs\oscpack;..\..\..\addons\ofxOsc\libs\oscpack\src;..\..\..\addons\ofxOsc\libs\oscpack\src\ip;..\..\..\addons\ofxOsc\libs\oscpack\src\ip\posix;..\..\..\addons\ofxOsc\libs\oscpack\src\ip\win32;..\..\..\addons\ofxOsc\libs\oscpack\src\osc;..\..\..\addons\ofxOsc\src</AdditionalIncludeDirectories>
       <CompileAs>CompileAsCpp</CompileAs>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <ObjectFileName>$(IntDir)%(RelativeDir)</ObjectFileName>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);OSC_HOST_LITTLE_ENDIAN;FREEIMAGE_LIB</PreprocessorDefinitions>
     </ClCompile>
     <Link>
@@ -145,7 +137,7 @@
       <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);src;src\JPbox;src\JPgui;src\JPutils;..\..\..\addons\ofxMidi\src;..\..\..\addons\ofxMidi\libs\rtmidi;..\..\..\addons\ofxNDI\libs\NDI\include;..\..\..\addons\ofxNDI\src;..\..\..\addons\ofxOsc\libs;..\..\..\addons\ofxOsc\libs\oscpack;..\..\..\addons\ofxOsc\libs\oscpack\src;..\..\..\addons\ofxOsc\libs\oscpack\src\ip;..\..\..\addons\ofxOsc\libs\oscpack\src\ip\posix;..\..\..\addons\ofxOsc\libs\oscpack\src\ip\win32;..\..\..\addons\ofxOsc\libs\oscpack\src\osc;..\..\..\addons\ofxOsc\src</AdditionalIncludeDirectories>
       <CompileAs>CompileAsCpp</CompileAs>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <ObjectFileName>$(IntDir)%(RelativeDir)</ObjectFileName>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);OSC_HOST_LITTLE_ENDIAN;FREEIMAGE_LIB</PreprocessorDefinitions>
     </ClCompile>
     <Link>
@@ -168,7 +160,7 @@
       <WarningLevel>Level3</WarningLevel>
       <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);src;src\JPbox;src\JPgui;src\JPutils;..\..\..\addons\ofxMidi\src;..\..\..\addons\ofxMidi\libs\rtmidi;..\..\..\addons\ofxNDI\libs\NDI\include;..\..\..\addons\ofxNDI\src;..\..\..\addons\ofxOsc\libs;..\..\..\addons\ofxOsc\libs\oscpack;..\..\..\addons\ofxOsc\libs\oscpack\src;..\..\..\addons\ofxOsc\libs\oscpack\src\ip;..\..\..\addons\ofxOsc\libs\oscpack\src\ip\posix;..\..\..\addons\ofxOsc\libs\oscpack\src\ip\win32;..\..\..\addons\ofxOsc\libs\oscpack\src\osc;..\..\..\addons\ofxOsc\src</AdditionalIncludeDirectories>
       <CompileAs>CompileAsCpp</CompileAs>
-      <ObjectFileName>$(IntDir)%(RelativeDir)</ObjectFileName>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
       <PreprocessorDefinitions>%(PreprocessorDefinitions);OSC_HOST_LITTLE_ENDIAN;FREEIMAGE_LIB</PreprocessorDefinitions>
     </ClCompile>
     <Link>
@@ -307,6 +299,13 @@
     <ClCompile Include="src\SpoutSDK\SpoutSenderMemory.cpp" />
     <ClCompile Include="src\SpoutSDK\SpoutSenderNames.cpp" />
     <ClCompile Include="src\SpoutSDK\SpoutSharedMemory.cpp" />
+    <ClCompile Include="src\JPbox\jp_box_youtube.cpp" />
+    <ClCompile Include="src\JPbox\jp_box_webrender.cpp" />
+    <ClCompile Include="src\JPbox\jp_box_text.cpp" />
+    <ClCompile Include="src\JPbox\jp_box_analogcolor.cpp" />
+    <ClCompile Include="src\JPbox\jp_box_dvd.cpp" />
+    <ClCompile Include="src\JPutils\jp_youtube.cpp" />
+    <ClCompile Include="src\JPutils\jp_text_render.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\JPutils\jp_uniform_parser.h" />
@@ -471,9 +470,19 @@
     <ClInclude Include="src\SpoutSDK\SpoutSenderMemory.h" />
     <ClInclude Include="src\SpoutSDK\SpoutSenderNames.h" />
     <ClInclude Include="src\SpoutSDK\SpoutSharedMemory.h" />
+    <ClInclude Include="src\JPbox\jp_box_youtube.h" />
+    <ClInclude Include="src\JPbox\jp_box_webrender.h" />
+    <ClInclude Include="src\JPbox\jp_box_text.h" />
+    <ClInclude Include="src\JPbox\jp_box_analogcolor.h" />
+    <ClInclude Include="src\JPbox\jp_box_dvd.h" />
+    <ClInclude Include="src\JPbox\jp_analogcolor_shaders.h" />
+    <ClInclude Include="src\JPutils\jp_youtube.h" />
+    <ClInclude Include="src\JPutils\jp_text_render.h" />
+    <ClInclude Include="src\JPutils\jp_text_layout.h" />
+    <ClInclude Include="src\JPutils\jp_image_fixture.h" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="$(OF_ROOT)\libs\openFrameworksCompiled\project\vs\openframeworksLib.vcxproj">
+    <ProjectReference Include="..\..\..\libs\openFrameworksCompiled\project\vs\openframeworksLib.vcxproj">
       <Project>{5837595d-aca9-485c-8e76-729040ce4b0b}</Project>
     </ProjectReference>
   </ItemGroup>
@@ -481,7 +490,7 @@
     <ResourceCompile Include="icon.rc">
       <AdditionalOptions Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">/D_DEBUG %(AdditionalOptions)</AdditionalOptions>
       <AdditionalOptions Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">/D_DEBUG %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(OF_ROOT)\libs\openFrameworksCompiled\project\vs</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\..\libs\openFrameworksCompiled\project\vs</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemGroup>
   <ItemDefinitionGroup Condition="'$(Platform)'=='x64' and '$(GUIPPER_WINSPARKLE_SDK)'!=''">
@@ -505,29 +514,4 @@
       <UserProperties RESOURCE_FILE="icon.rc" />
     </VisualStudio>
   </ProjectExtensions>
-  <ItemGroup>
-    <ClCompile Include="src\JPbox\jp_box_youtube.cpp" />
-    <ClCompile Include="src\JPbox\jp_box_webrender.cpp" />
-    <ClCompile Include="src\JPbox\jp_box_text.cpp" />
-    <ClCompile Include="src\JPbox\jp_box_analogcolor.cpp" />
-    <ClCompile Include="src\JPbox\jp_box_dvd.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="src\JPbox\jp_box_youtube.h" />
-    <ClInclude Include="src\JPbox\jp_box_webrender.h" />
-    <ClInclude Include="src\JPbox\jp_box_text.h" />
-    <ClInclude Include="src\JPbox\jp_box_analogcolor.h" />
-    <ClInclude Include="src\JPbox\jp_box_dvd.h" />
-    <ClInclude Include="src\JPbox\jp_analogcolor_shaders.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="src\JPutils\jp_youtube.cpp" />
-    <ClCompile Include="src\JPutils\jp_text_render.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="src\JPutils\jp_youtube.h" />
-    <ClInclude Include="src\JPutils\jp_text_render.h" />
-    <ClInclude Include="src\JPutils\jp_text_layout.h" />
-    <ClInclude Include="src\JPutils\jp_image_fixture.h" />
-  </ItemGroup>
 </Project>

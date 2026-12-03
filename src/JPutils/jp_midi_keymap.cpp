@@ -980,14 +980,7 @@ void JPMidiKeymap::toggleGalleryMode()
 		return;
 	}
 
-	boxes->activeSequence = !boxes->activeSequence;
-	if (boxes->activeSequence)
-	{
-		for (int i = 0; i < boxes->boxes.size(); i++)
-		{
-			boxes->boxes[i]->setonoff(true);
-		}
-	}
+	boxes->toggleSequenceForCurrentView();
 }
 
 void JPMidiKeymap::syncAddShaderRowsFromBindings()

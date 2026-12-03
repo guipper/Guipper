@@ -853,7 +853,9 @@ void ofApp::update() {
 	smoothProfileValue(frameProfile.oscMs, elapsedProfileMs(stageStart));
 
 	if (saveas_saver.activeflag) {
-        if (saveSession(saveas_saver.path, true)) savedirectory = saveas_saver.path;
+		// saveSession deja savedirectory en la ruta REAL; reasignarla acá con
+		// la del diálogo volvía a desalinear guardado y carga.
+		saveSession(saveas_saver.path, true);
 		saveas_saver.activeflag = false;
 	}
 
@@ -1332,7 +1334,7 @@ vector<ofApp::DebugRow> ofApp::buildDebugRows()
 	row("", "active render", "#" + ofToString(activerender) + "  " + activeName);
 	// A bool printed as 0/1 told you nothing about which way round it was.
 	row("", "active sequence", boxes.activeSequence ?
-		"ON - every box at full rate" : "off");
+		"ON - cycling " + boxes.sequenceViewLabel() : "off");
 	const char *typeNames[] = {"MIX", "WARP", "DITHER"};
 	const int ttype = boxes.getTransitionType();
 	const string typeName = (ttype >= 0 && ttype < 3) ? typeNames[ttype] :
@@ -5121,6 +5123,7 @@ bool ofApp::handleLiveOutputSettingsClick(int x, int y, int button)
 		if (output.config.fullscreen)
 		{
 			output.config.fullscreen = false;
+			output.config.hasPosition = false;
 			requestLiveOutputRecreate(selectedLiveOutput);
 			updateLiveOutputs();
 			saveSettings();
@@ -5131,6 +5134,7 @@ bool ofApp::handleLiveOutputSettingsClick(int x, int y, int button)
 	{
 		if (!output.config.fullscreen)
 		{
+			syncLiveOutputMonitorFromWindow(selectedLiveOutput);
 			output.config.fullscreen = true;
 			requestLiveOutputRecreate(selectedLiveOutput);
 			updateLiveOutputs();
@@ -7134,7 +7138,8 @@ void ofApp::keyPressed(int key) {
 			ofSaveImage(pix, "exportimgs/export" + txtname + ".png");
 		}
 		if (key == 'e') {
-			boxes.activeSequence = !boxes.activeSequence;
+			// Secuencia por vista: si estás dentro de un boxgroup la arma ahí.
+			boxes.toggleSequenceForCurrentView();
 		}
 
 		if (key == 'z') {
@@ -8551,18 +8556,17 @@ bool ofApp::saveSettings() {
 	float mappingPanelH = 0.0f;
 	boxes.getMappingPanelLayout(
 		mappingPanelX, mappingPanelY, mappingPanelW, mappingPanelH);
-	for (LiveOutputRuntime &output : liveOutputs)
+	for (int i = 0; i < (int)liveOutputs.size(); i++)
 	{
+		LiveOutputRuntime &output = liveOutputs[i];
 		if (!output.window || output.config.fullscreen ||
 			output.recreatePending ||
 			output.window->getWindowMode() != OF_WINDOW)
 		{
 			continue;
 		}
-		const glm::vec2 position = output.window->getWindowPosition();
+		syncLiveOutputMonitorFromWindow(i);
 		const glm::vec2 size = output.window->getWindowSize();
-		output.config.x = (int)position.x;
-		output.config.y = (int)position.y;
 		output.config.width = std::max(64, (int)size.x);
 		output.config.height = std::max(64, (int)size.y);
 		output.config.hasPosition = true;
@@ -8704,7 +8708,12 @@ bool ofApp::saveSettings() {
 }
 bool ofApp::saveSession(string path, bool manual) {
     jp::recordEvent("session_save_requested");
-    if (!boxes.save(jp_normalizePath(path))) {
+    // Una sola ruta para las dos puntas. El diálogo nativo devuelve una ruta
+    // absoluta dentro del binario y el guardado la remapea al perfil del
+    // usuario; si savedirectory se quedaba con la del binario, el load de esa
+    // misma composición buscaba un archivo que nunca se escribió ahí.
+    const string target = jp_normalizePath(path);
+    if (!boxes.save(target)) {
         jp::recordEvent("session_save_failed");
         toasts.close("composition-saved");
         publishToast("save-error", jp::ToastState::Error, language == 0 ?
@@ -8712,21 +8721,26 @@ bool ofApp::saveSession(string path, bool manual) {
             "No se pudo guardar. Revisá el espacio y los permisos de la carpeta e intentá de nuevo.");
         return false;
     }
+    savedirectory = target;
     recovery.markSaved(boxes, recoveryCandidate.empty());
     toasts.close("save-error");
     if (manual) publishToast("composition-saved", jp::ToastState::Success,
-        (language == 0 ? "Composition saved: " : "Composición guardada: ") + ofFilePath::getFileName(path));
+        (language == 0 ? "Composition saved: " : "Composición guardada: ") + ofFilePath::getFileName(target));
     return true;
 }
 bool ofApp::loadSession(string path) {
-	sessionLoadResult = boxes.load(std::filesystem::path(path).is_absolute() ? path : jp_normalizePath(path));
+	// Ruta de lectura: el archivo que existe. saveSession escribe en el perfil y
+	// deja savedirectory ya apuntando ahí, así que guardar y volver a abrir la
+	// misma composición cae siempre en el mismo archivo.
+	const string target = jp_readablePath(path);
+	sessionLoadResult = boxes.load(target);
 	if (sessionLoadResult != JPboxgroup::LoadResult::Success)
 	{
 		notifySessionLoadError();
         jp::recordEvent("session_load_failed");
 		return false;
 	}
-	savedirectory = path;
+	savedirectory = target;
 	toasts.close("load-error");
     recovery.markSaved(boxes, false);
 	return true;
@@ -8739,11 +8753,11 @@ void ofApp::queueSessionLoad(string path, bool recovering)
     preparing.id="transition-preparing"; preparing.state=jp::ToastState::Info; preparing.duration=0;
     preparing.message=(language==0?"Preparing: ":"Preparando: ")+ofFilePath::getFileName(path);
     toasts.publish(std::move(preparing));
-    const string resolved=std::filesystem::path(path).is_absolute()?path:jp_normalizePath(path);
-    boxes.requestSessionLoad(resolved,[this,path,recovering](JPboxgroup::LoadResult result) {
+    const string resolved=jp_readablePath(path);
+    boxes.requestSessionLoad(resolved,[this,resolved,recovering](JPboxgroup::LoadResult result) {
         sessionLoadResult=result; toasts.close("transition-preparing");
         if(result!=JPboxgroup::LoadResult::Success) {notifySessionLoadError();jp::recordEvent("session_load_failed");return;}
-        savedirectory=recovering?"savefiles/recovered.xml":path;
+        savedirectory=recovering?"savefiles/recovered.xml":resolved;
         toasts.close("load-error"); recovery.markSaved(boxes,false);
         if(recovering) {
             recovery.dismiss(); recoveryCandidate.clear(); toasts.close("recovery");
@@ -9098,10 +9112,9 @@ void ofApp::saveSessionAs() {
 	if (ofFilePath::getFileExt(path).empty()) path += ".xml";
 
 	cout << "Save as: " << path << endl;
+	// saveSession normaliza y deja savedirectory apuntando al archivo REAL: la
+	// sesión activa sigue al que se acaba de escribir, sin la ruta del binario.
 	if (!saveSession(path, true)) return;
-	// The ACTIVE session follows the file just written, so a subsequent
-	// Ctrl+Shift+S -> UPDATE overwrites the right thing.
-	savedirectory = path;
 	// defaultCompoPath is deliberately NOT touched. Which composition the app
 	// opens at startup is a settings-screen decision persisted by
 	// saveSettings(); saving your work must never silently repoint it.
@@ -9137,7 +9150,6 @@ void ofApp::confirmSaveModal() {
 	string path = "savefiles/" + filename;
 	cout << "Save modal confirmed: " << path << endl;
 	if (!saveSession(path, true)) return;
-	savedirectory = path;
 	saveModalActive = false;
 	saveModalName = "";
 }

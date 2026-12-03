@@ -16,16 +16,66 @@
 // separators) load on Linux/macOS. Legacy paths include data/, but OF only
 // recognizes that prefix when its root is the old bin/data directory. With
 // a user profile root it would append data/ a second time.
+inline std::filesystem::path jp_normDrivePath(std::string s) {
+	for (char &c : s) { if (c == '\\') c = '/'; }
+	if (s.size() >= 2 && std::isalpha(static_cast<unsigned char>(s[0])) && s[1] == ':') {
+		s[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(s[0])));
+	}
+	return std::filesystem::path(s).lexically_normal();
+}
+inline std::filesystem::path jp_lexicallyRelativeCI(const std::filesystem::path &p, const std::filesystem::path &base) {
+	if (p.empty() || base.empty()) return {};
+	auto rel = jp_normDrivePath(p.string()).lexically_relative(jp_normDrivePath(base.string()));
+	if (!rel.empty() && *rel.begin() != ".." && rel != ".") return rel;
+	return {};
+}
 inline std::string jp_normalizePath(std::string p) {
 	for (char &c : p) { if (c == '\\') c = '/'; }
     if (p.compare(0, 7, "./data/") == 0) p.erase(0, 7);
     else if (p.compare(0, 5, "data/") == 0) p.erase(0, 5);
     const auto& paths = jp::AppPaths::current();
     if (!paths.bundle.empty() && std::filesystem::path(p).is_absolute()) {
-        const auto relative = std::filesystem::path(p).lexically_normal().lexically_relative(paths.bundle);
-        if (!relative.empty() && *relative.begin() != "..") return (paths.data / relative).string();
+        const auto relative = jp_lexicallyRelativeCI(p, paths.bundle);
+        if (!relative.empty()) return (paths.data / relative).generic_string();
     }
 	return p;
+}
+
+// Una ruta guardada vale por el archivo al que apunta. Versiones anteriores
+// escribieron los grupos en data/data/ (el prefijo legacy se sumaba a una raíz
+// que ya no era bin/data), así que la ruta normalizada puede estar impecable y
+// el archivo estar un nivel más arriba. Manda lo que existe.
+inline bool jp_isFile(const std::string &p) {
+    if (p.empty()) return false;
+    std::error_code missing;
+    if (std::filesystem::is_regular_file(p, missing)) return true;
+    return std::filesystem::is_regular_file(ofToDataPath(p, true), missing);
+}
+inline std::string jp_resolveStoredPath(std::string p) {
+    const std::string normalized = jp_normalizePath(p);
+    if (jp_isFile(normalized)) return normalized;
+    if (jp_isFile(p)) return p;                         // ruta cruda, p. ej. dentro del binario
+    const std::string legacy = "data/" + normalized;
+    if (jp_isFile(legacy)) return legacy;
+    const auto& paths = jp::AppPaths::current();
+    if (!paths.data.empty() && !paths.bundle.empty()) {
+        const auto relFromData = jp_lexicallyRelativeCI(normalized, paths.data);
+        if (!relFromData.empty()) {
+            const std::string inBundle = (paths.bundle / relFromData).generic_string();
+            if (jp_isFile(inBundle)) return inBundle;
+        }
+    }
+    return normalized;
+}
+// Ruta de LECTURA de una composición. El crudo primero: una selección explícita
+// (arrastrar un xml desde bin/) se abre donde está, nunca redirigida a una copia
+// del perfil. El guardado hace lo contrario a propósito: escribe siempre en el
+// perfil, y deja savedirectory apuntando ahí.
+inline std::string jp_readablePath(const std::string &p) {
+    if (jp_isFile(p)) return p;
+    const std::string normalized = jp_normalizePath(p);
+    if (jp_isFile(normalized)) return normalized;
+    return jp_resolveStoredPath(p);
 }
 
 // Stable box identity, minted in JPbox's constructor so it is never empty.

@@ -134,62 +134,6 @@ void JPbox_cam::collectCameraTextures(){auto &textures=cameraTextures();for(auto
 void JPbox_cam::shutdownCameraSources(){cameraHub().stop();cameraTextures().clear();}
 
 #else
-JPCameraCaptureSource::JPCameraCaptureSource(int deviceId, int width, int height)
-	: deviceId(deviceId), lastUpdateFrame(std::numeric_limits<uint64_t>::max())
-{
-	grabber.setDeviceID(deviceId);
-	grabber.setDesiredFrameRate(60);
-	initialized = grabber.setup(width, height);
-	if (!initialized)
-	{
-		ofLogWarning("CAMARITA")
-			<< "Unable to open camera device " << deviceId;
-	}
-}
-
-JPCameraCaptureSource::~JPCameraCaptureSource()
-{
-	grabber.close();
-}
-
-void JPCameraCaptureSource::updateOnce()
-{
-	if (!initialized)
-	{
-		return;
-	}
-	const uint64_t frame = ofGetFrameNum();
-	if (lastUpdateFrame == frame)
-	{
-		return;
-	}
-	lastUpdateFrame = frame;
-	grabber.update();
-}
-
-bool JPCameraCaptureSource::isInitialized() const
-{
-	return initialized && grabber.isInitialized();
-}
-
-void JPCameraCaptureSource::draw(float x, float y, float width, float height) const
-{
-	if (isInitialized())
-	{
-		grabber.draw(x, y, width, height);
-	}
-}
-
-const ofTexture &JPCameraCaptureSource::getTexture() const
-{
-	return grabber.getTexture();
-}
-
-bool JPCameraCaptureSource::hasTexture() const
-{
-	return isInitialized() && grabber.getTexture().isAllocated();
-}
-
 namespace
 {
 	struct CameraDeviceInfo
@@ -224,6 +168,22 @@ namespace
 		return sources;
 	}
 
+	// Seguimiento asks for a camera from its own worker, so the pool has to be
+	// safe to touch from two threads. Grabber work still stays on the render
+	// thread (see updateOnce()).
+	std::mutex &cameraPoolMutex()
+	{
+		static std::mutex value;
+		return value;
+	}
+
+	// Cameras Seguimiento asked for and that collectCameraTextures() must pump.
+	vector<weak_ptr<JPCameraCaptureSource>> &trackingSources()
+	{
+		static vector<weak_ptr<JPCameraCaptureSource>> sources;
+		return sources;
+	}
+
 	void pruneExpiredCameraSources()
 	{
 		auto &sources = cameraSources();
@@ -240,9 +200,11 @@ namespace
 		}
 	}
 
-	const vector<CameraDeviceInfo> &discoverCameraDevices()
+	// scan=false for the tracking worker: enumerating DirectShow opens the
+	// capture subsystem and takes hundreds of ms, which is render-thread work.
+	const vector<CameraDeviceInfo> &discoverCameraDevices(bool scan = true)
 	{
-		if (cameraDevicesScanned())
+		if (cameraDevicesScanned() || !scan)
 		{
 			return cameraDevices();
 		}
@@ -274,8 +236,18 @@ namespace
 		return cameraDevices();
 	}
 
+	string cameraNameFor(int deviceId)
+	{
+		for (const CameraDeviceInfo &device : discoverCameraDevices(false))
+		{
+			if (device.id == deviceId) return device.name;
+		}
+		return {};
+	}
+
 	int findDefaultCameraListIndex(const vector<int> &deviceIds)
 	{
+		std::lock_guard<std::mutex> lock(cameraPoolMutex());
 		pruneExpiredCameraSources();
 		const auto &sources = cameraSources();
 		for (int i = 0; i < int(deviceIds.size()); i++)
@@ -292,6 +264,7 @@ namespace
 	shared_ptr<JPCameraCaptureSource> acquireCameraSource(
 		int deviceId, int width, int height)
 	{
+		std::lock_guard<std::mutex> lock(cameraPoolMutex());
 		pruneExpiredCameraSources();
 		auto &sources = cameraSources();
 		auto existing = sources.find(deviceId);
@@ -311,6 +284,176 @@ namespace
 		sources[deviceId] = source;
 		return source;
 	}
+}
+
+JPCameraCaptureSource::JPCameraCaptureSource(int deviceId, int width, int height)
+	: deviceId(deviceId), camWidth(width), camHeight(height),
+	  lastUpdateFrame(std::numeric_limits<uint64_t>::max())
+{
+	key = jp_camera_key::encode(deviceId, cameraNameFor(deviceId));
+	// The grabber is opened in updateOnce(): DirectShow builds a filter graph
+	// and a window, and the tracking worker also asks for cameras.
+}
+
+JPCameraCaptureSource::~JPCameraCaptureSource()
+{
+	grabber.close();
+}
+
+std::shared_ptr<const jp_hand::Frame> JPCameraCaptureSource::frame() const
+{
+	std::lock_guard<std::mutex> lock(frameMutex);
+	return trackingFrame;
+}
+
+string JPCameraCaptureSource::status() const
+{
+	return statusText;
+}
+
+void JPCameraCaptureSource::reconnect()
+{
+	reconnectRequested = true;
+}
+
+const string &JPCameraCaptureSource::deviceKey() const
+{
+	return key;
+}
+
+void JPCameraCaptureSource::updateOnce()
+{
+	const uint64_t frame = ofGetFrameNum();
+	if (lastUpdateFrame == frame)
+	{
+		return;
+	}
+	lastUpdateFrame = frame;
+	if (reconnectRequested)
+	{
+		reconnectRequested = false;
+		grabber.close();
+		initialized = false;
+		statusText = "Reconectando camara";
+	}
+	if (!initialized)
+	{
+		grabber.setDeviceID(deviceId);
+		grabber.setPixelFormat(OF_PIXELS_RGB);
+		grabber.setDesiredFrameRate(30);
+		initialized = grabber.setup(camWidth, camHeight);
+		if (!initialized)
+		{
+			statusText = "Camara ocupada o sin acceso. Reconectar.";
+			ofLogWarning("CAMARITA")
+				<< "Unable to open camera device " << deviceId;
+			return;
+		}
+		statusText = "Capturando";
+	}
+	grabber.update();
+	if (!grabber.isFrameNew())
+	{
+		return;
+	}
+	const ofPixels &pixels = grabber.getPixels();
+	if (pixels.getNumChannels() != 3 || pixels.getWidth() <= 0 || pixels.getHeight() <= 0)
+	{
+		return;
+	}
+	// Same packed RGB frame the tracking worker expects from Kinect and V4L2.
+	auto next = std::make_shared<jp_hand::Frame>();
+	next->serial = ++serial;
+	next->captured = jp_hand::now();
+	next->width = next->nativeWidth = int(pixels.getWidth());
+	next->height = next->nativeHeight = int(pixels.getHeight());
+	next->depthWidth = next->depthHeight = 0;
+	next->captureFps = lastFrameTime > 0 ? float(1 / (next->captured - lastFrameTime)) : 0;
+	next->rgb.assign(pixels.begin(), pixels.end());
+	lastFrameTime = next->captured;
+	std::lock_guard<std::mutex> lock(frameMutex);
+	trackingFrame = std::move(next);
+}
+
+bool JPCameraCaptureSource::isInitialized() const
+{
+	return initialized && grabber.isInitialized();
+}
+
+void JPCameraCaptureSource::draw(float x, float y, float width, float height) const
+{
+	if (isInitialized())
+	{
+		grabber.draw(x, y, width, height);
+	}
+}
+
+const ofTexture &JPCameraCaptureSource::getTexture() const
+{
+	return grabber.getTexture();
+}
+
+bool JPCameraCaptureSource::hasTexture() const
+{
+	return isInitialized() && grabber.getTexture().isAllocated();
+}
+
+shared_ptr<JPCameraCaptureSource> JPbox_cam::acquireCameraByKey(
+	const string &key, int width, int height)
+{
+	int deviceId = -1;
+	string name;
+	if (!jp_camera_key::decode(key, deviceId, name)) return {};
+	// Cached list only: the tracking worker must not enumerate (nor open) a
+	// DirectShow device from its own thread.
+	for (const CameraDeviceInfo &device : discoverCameraDevices(false))
+	{
+		if (device.id != deviceId || device.name != name) continue;
+		auto source = acquireCameraSource(deviceId, width, height);
+		{
+			std::lock_guard<std::mutex> lock(cameraPoolMutex());
+			trackingSources().push_back(source);
+		}
+		return source;
+	}
+	return {};
+}
+
+vector<jp_hand::SourceInfo> JPbox_cam::handCameraSources()
+{
+	vector<jp_hand::SourceInfo> out;
+	for (const CameraDeviceInfo &device : discoverCameraDevices())
+	{
+		out.push_back({{jp_hand::SourceKind::Camera, jp_camera_key::encode(device.id, device.name)},
+			device.name + " (" + ofToString(device.id) + ")", true});
+	}
+	return out;
+}
+
+void JPbox_cam::collectCameraTextures()
+{
+	// The grabber uploads its own texture, so this only pumps the devices
+	// Seguimiento asked for. Runs once per frame from jp_hand::beginFrame().
+	std::lock_guard<std::mutex> lock(cameraPoolMutex());
+	auto &sources = trackingSources();
+	for (auto it = sources.begin(); it != sources.end();)
+	{
+		auto source = it->lock();
+		if (!source)
+		{
+			it = sources.erase(it);
+			continue;
+		}
+		source->updateOnce();
+		++it;
+	}
+}
+
+void JPbox_cam::shutdownCameraSources()
+{
+	std::lock_guard<std::mutex> lock(cameraPoolMutex());
+	trackingSources().clear();
+	cameraSources().clear();
 }
 
 
@@ -396,9 +539,11 @@ string JPbox_cam::cameraLabel(int deviceId)
 
 #ifdef TARGET_LINUX
 vector<pair<int,int>> JPbox_cam::openCameraSources(){auto &h=cameraHub();std::lock_guard<std::mutex> l(h.mutex);vector<pair<int,int>> out;for(auto &d:h.devices)if(auto source=h.sources[d.key].lock())out.push_back({d.id,int(source.use_count())-1});return out;}
+const string &JPCameraCaptureSource::deviceKey()const{return state->key;}
 #else
 vector<pair<int, int>> JPbox_cam::openCameraSources()
 {
+	std::lock_guard<std::mutex> lock(cameraPoolMutex());
 	vector<pair<int, int>> open;
 	for (auto &entry : cameraSources())
 	{

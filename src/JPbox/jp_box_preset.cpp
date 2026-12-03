@@ -26,7 +26,7 @@ void JPbox_preset::setup(string _directory, string _name)
 
 	clear();
 	ofXml xml;
-	xml.load(_directory);
+	xml.load(jp_readablePath(_directory));
 	// Carga inicial de las cajitas :
 	auto boxloader = xml.find("/box");
 
@@ -57,7 +57,7 @@ void JPbox_preset::setup(string _directory, string _name)
 			continue;
 		}
 
-		bx->setup(jp_normalizePath(directory.getValue()), nombre.getValue());
+		bx->setup(jp_resolveStoredPath(directory.getValue()), nombre.getValue());
 		bx->setPos(x.getIntValue(), y.getIntValue());
 
 		// Load onoff and bypass states
@@ -1028,10 +1028,15 @@ ofXml JPbox_preset::snapshotXml()
 }
 bool JPbox_preset::save()
 {
-    if (dir.empty()) return false;
+    // Un grupo sin archivo propio abortaba el guardado de TODA la composición
+    // (JPboxgroup::save devuelve false al primer preset que falla), así que se
+    // le acuña uno en vez de tirar el trabajo del usuario.
+    if (dir.empty()) dir = "groups/group_" + ofGetTimestampString() + ".xml";
     for (auto* child : boxes) {
         if (auto* preset = dynamic_cast<JPbox_preset*>(child))
             if (!preset->save()) return false;
     }
-    return jp::saveXml(snapshotXml(), dir);
+    // Se escribe donde se lee: el prefijo legacy data/ sobre la raíz del perfil
+    // dejaba los grupos en data/data/groups y la carga no los encontraba.
+    return jp::saveXml(snapshotXml(), jp_normalizePath(dir));
 }

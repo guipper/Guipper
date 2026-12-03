@@ -636,6 +636,10 @@ public:
 	int openguinumber = -1;
 	int controllerselected; // ME INDICA QUE VARIABLE ESTA AGARRADA
 	bool activeSequence; //SECUENCIA ACTIVA
+	// La secuencia se arma POR VISTA: vacío = grafo principal, si no la ruta
+	// (misma convención que activeGroupPath) al boxgroup que la tiene armada.
+	// Así un grupo puede ciclar sus hijos mientras el main hace otra cosa.
+	vector<int> sequenceViewPath;
 	struct ProfileEntry
 	{
 		string name;
@@ -666,6 +670,17 @@ public:
 	string clipboardXml;
 	void copySelectedBoxes();
 	void pasteBoxes();
+
+	// SECUENCIA / GALERÍA POR VISTA. Se arma en la vista que estás mirando:
+	// 'e' dentro de un boxgroup cicla SUS hijos 1x1 (el resto queda apagado) y
+	// sigue corriendo aunque navegues a otra pestaña; en MAIN cicla las cajas
+	// de arriba. Es el mismo camino que /setactivecycle y el botón MIDI.
+	void toggleSequenceForCurrentView();
+	// Suelta la secuencia y devuelve a ON las cajas que apagó.
+	void disarmSequence();
+	bool isSequenceArmedOnCurrentView() const;
+	// "MAIN" o el nombre del grupo armado, para el overlay de diagnóstico.
+	string sequenceViewLabel() const;
 
 	// Shader editor pointer (set by ofApp)
 	JPShaderEditor* shaderEditor = nullptr;
@@ -784,6 +799,12 @@ private:
 	string makeUniqueBoxName(const string &baseName, const vector<JPbox *> &checkBoxes) const;
 	vector<JPbox *> *getCurrentViewBoxes();
 	int *getCurrentViewActiveRenderPointer();
+	void updateSequence();
+	// Enciende sólo el render activo del grupo y su cadena de entrada.
+	void applySequenceActiveOnly(JPbox_preset *preset, int activeIndex);
+	JPbox_preset *presetAtPath(const vector<int> &path) const;
+	vector<JPbox *> *boxesForPath(const vector<int> &path);
+	int *activeRenderPointerForPath(const vector<int> &path);
 	string makeNextGroupName(const vector<JPbox *> &siblings) const;
 	int findCueDraftCloneIndexForRealIndex(int index) const;
 	bool isCueSourceIndex(int index) const;

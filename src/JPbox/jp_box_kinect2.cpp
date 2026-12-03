@@ -218,6 +218,10 @@ private:
 								hands = std::make_shared<jp_hand::Frame>();
 								hands->captured = captured; hands->serial = ++trackingColorSerial;
 								hands->captureFps = lastColorCaptured > 0 ? float(1 / (captured - lastColorCaptured)) : 0;
+								hands->width = hands->nativeWidth = 960; hands->height = hands->nativeHeight = 540;
+								// colorDepth() is the full registered map: say so instead of letting
+								// measureDepth() depend on jp_hand::Frame defaults.
+								hands->depthWidth = kColorWidth; hands->depthHeight = kColorHeight;
 								hands->rgb.resize(960 * 540 * 3);
 								for (int y = 0; y < 540; ++y) for (int x = 0; x < 960; ++x) {
 									size_t src = (y * 2 * 1920 + x * 2) * 4, dst = (y * 960 + x) * 3;
@@ -475,7 +479,10 @@ void JPbox_kinect2::setup(string directory, string boxName)
 	parameters.setMax(4499.0f, 3);
 	parameters.addFloatValue(4500.0f, "far mm");
 	parameters.setMin(501.0f, 4);
-	parameters.setMax(4500.0f, 4);
+	// Azure Kinect NFOV entrega hasta ~5,46 m. Con el tope viejo de 4,5 m el
+	// fondo y el techo del salon se cortaban en negro y el visor de profundidad
+	// parecia un rombo: lo que quedaba era solo la banda 0,5-4,5 m.
+	parameters.setMax(5500.0f, 4);
 	parameters.addFloatValue(1.0f, "IR gain");
 	parameters.setMin(0.1f, 5);
 	parameters.setMax(8.0f, 5);
@@ -494,7 +501,7 @@ void JPbox_kinect2::update()
 	const float nearMm = std::round(ofClamp(
 		parameters.getFloatValue(3), 500.0f, 4499.0f));
 	const float farMm = std::round(ofClamp(
-		parameters.getFloatValue(4), nearMm + 1.0f, 4500.0f));
+		parameters.getFloatValue(4), nearMm + 1.0f, 5500.0f));
 	const float irGain = ofClamp(parameters.getFloatValue(5), 0.1f, 8.0f);
 	const float gamma = ofClamp(parameters.getFloatValue(8), 0.1f, 4.0f);
 	parameters.setFloatValue(nearMm, 3);

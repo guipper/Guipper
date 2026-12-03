@@ -5,10 +5,14 @@ from pathlib import Path
 import struct
 import subprocess
 import time
-runtime = Path(os.environ.get("GUIPPER_HAND_RUNTIME", Path.home()/".local/share/Guipper/hand-tracking"))
+runtime = Path(os.environ.get("GUIPPER_HAND_RUNTIME", (
+    Path(os.environ["LOCALAPPDATA"]) / "Guipper" / "hand-tracking") if os.name == "nt"
+    else Path.home() / ".local/share/Guipper/hand-tracking"))
+# guipper passes venv/bin/python on Linux and venv/Scripts/python.exe on Windows.
+python = runtime / ("venv/Scripts/python.exe" if os.name == "nt" else "venv/bin/python")
 # Exercise real worker serialization with four distinct synthetic poses, not only
 # blank model frames (which cannot reveal a stale two-pose truncation).
-subprocess.run([str(runtime/"venv/bin/python"), "-c", """
+subprocess.run([str(python), "-c", """
 import runpy, sys
 from types import SimpleNamespace
 worker = runpy.run_path(sys.argv[1])
@@ -19,7 +23,7 @@ assert [p[0][0] for p in out] == [0, .1, .2, .3]
 print('PASS: four distinct poses serialized, bounded to four')
 """, str(runtime/"worker.py")], check=True)
 for detector, model, result_key in [("hands", "hand_landmarker.task", "hands"), ("body", "pose_landmarker_lite.task", "bodies")]:
-    p = subprocess.Popen([str(runtime/"venv/bin/python"), str(runtime/"worker.py"), str(runtime/model), detector], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    p = subprocess.Popen([str(python), str(runtime/"worker.py"), str(runtime/model), detector], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         ready = json.loads(p.stdout.readline())
         assert ready["protocol"] == 2 and ready["detector"] == detector

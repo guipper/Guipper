@@ -46,6 +46,28 @@ con SHA-256. El ejecutable y `worker.py` deben usar el protocolo **2**; reinstal
 el runtime al actualizar desde la versión inicial. No se descarga nada al abrir
 Guipper ni se reutiliza el seguimiento corporal descartado.
 
+### Instalación en Windows
+
+```bat
+powershell -ExecutionPolicy Bypass -File scripts\install_hand_tracking_windows.ps1
+msbuild guipper.vcxproj /p:Configuration=Release /p:Platform=x64
+```
+
+Requiere **Python 3.12** (`winget install -e --id Python.Python.3.12`); el script
+busca 3.12, 3.11 y 3.13 con `py` y falla con un mensaje claro si no hay ninguno.
+El runtime queda en `%LOCALAPPDATA%\Guipper\hand-tracking` (`venv\Scripts\python.exe`,
+`worker.py` y los dos `.task`); `GUIPPER_HAND_RUNTIME` permite otro destino.
+El script limpia `PYTHONPATH`/`PYTHONHOME` antes de crear el venv: heredarlos hace
+que pip vea los paquetes de otro entorno, los dé por satisfechos y deje el runtime
+incompleto.
+
+En Windows la captura de cámara de PC es DirectShow (`ofVideoGrabber`). El grafo y
+las texturas se abren y actualizan **solo en el hilo de render**: el hilo de
+Seguimiento pide la fuente por clave `win:<id>:<nombre>` y consume los cuadros ya
+publicados. Un mismo dispositivo se comparte con CAMARITA, así que no aparecen dos
+capturas peleando por la cámara. Azure Kinect usa la misma fuente compartida que el
+nodo Kinect (`k4a.dll` en runtime, ver `src/JPutils/jp_kinect_azure.h`).
+
 ## Uso
 
 1. Pulsar el **icono de persona** junto a un parámetro o abrir **SETTINGS → Seguimiento**.
@@ -260,8 +282,13 @@ Se conserva `movtype=7` y el nodo XML `kinect`, con versión 4 y campos `source`
 `device`, `detector`, `loss` y configuración `crowd`. Los vínculos antiguos se interpretan como manos
 Kinect RGB, con pérdida configurada para mantener el valor. Copia, grupos,
 parámetros expuestos, undo/redo y transiciones conservan configuración sin
-persistir procesos, imágenes ni valores filtrados. Windows/macOS pueden cargar
-la composición, pero el seguimiento de esta entrega es solo Linux.
+persistir procesos, imágenes ni valores filtrados. Windows y Linux comparten este
+seguimiento (manos y cuerpo); macOS puede cargar la composición pero no capturar.
+En Windows el panel muestra el backend activo de Kinect (`Kinect RGB · Azure Kinect`
+o `· Kinect v2`) y deshabilita la fuente si el perfil quedó apuntando al backend que
+este binario no puede abrir. `Público` usa la profundidad de la captura compartida,
+así que funciona con Kinect v2 y con Azure; el LiDAR del iPhone sigue siendo otra
+fuente de profundidad.
 
 ## Pruebas reproducibles
 

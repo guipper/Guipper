@@ -265,6 +265,7 @@ public:
 		bool recreatePending = false;
 		bool closePending = false;
 		bool createAttempted = false;
+		bool ignoreMoveEvents = false;
 	};
 
 	struct RetiredLiveOutputWindow
@@ -294,6 +295,7 @@ public:
 	void requestLiveOutputRecreate(int index);
 	int findLiveOutputByWindow(ofAppBaseWindow *window) const;
 	int resolveLiveOutputMonitor(const LiveOutputConfig &config) const;
+	void syncLiveOutputMonitorFromWindow(int index);
 	void addLiveOutput();
 	void removeSelectedLiveOutput();
 	void initializeDefaultLiveOutput();

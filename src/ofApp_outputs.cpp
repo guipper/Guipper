@@ -2,6 +2,14 @@
 #include <algorithm>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+#ifdef TARGET_WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+#endif
 
 #ifdef NDI
 bool ofApp::sendNDIOutput(ofFbo &source)
@@ -89,27 +97,10 @@ void ofApp::refreshLiveOutputMonitors()
 
 int ofApp::resolveLiveOutputMonitor(const LiveOutputConfig &config) const
 {
-	if (!config.monitorName.empty())
-	{
-		int firstNameMatch = -1;
-		for (int i = 0; i < (int)liveOutputMonitors.size(); i++)
-		{
-			if (liveOutputMonitors[i].name != config.monitorName)
-			{
-				continue;
-			}
-			if (firstNameMatch < 0)
-			{
-				firstNameMatch = i;
-			}
-			if (liveOutputMonitors[i].index == config.monitorIndex)
-			{
-				return i;
-			}
-		}
-		return firstNameMatch;
-	}
-
+	// Índice primero, nombre de respaldo. El índice es la elección literal del
+	// usuario; con dos pantallas del mismo modelo el nombre es idéntico en las
+	// dos, y resolver por nombre devolvía siempre la primera -la principal-, que
+	// es justo el monitor equivocado.
 	for (int i = 0; i < (int)liveOutputMonitors.size(); i++)
 	{
 		if (liveOutputMonitors[i].index == config.monitorIndex)
@@ -117,7 +108,90 @@ int ofApp::resolveLiveOutputMonitor(const LiveOutputConfig &config) const
 			return i;
 		}
 	}
+
+	if (! config.monitorName.empty())
+	{
+		for (int i = 0; i < (int)liveOutputMonitors.size(); i++)
+		{
+			if (liveOutputMonitors[i].name == config.monitorName)
+			{
+				return i;
+			}
+		}
+	}
 	return -1;
+}
+
+void ofApp::syncLiveOutputMonitorFromWindow(int index)
+{
+	if (index < 0 || index >= (int)liveOutputs.size())
+	{
+		return;
+	}
+	LiveOutputRuntime &output = liveOutputs[index];
+	if (!output.window || output.config.virtualMonitor || output.config.fullscreen)
+	{
+		return;
+	}
+	auto *glfwWindow = (GLFWwindow *)output.window->getWindowContext();
+	if (glfwWindow == nullptr)
+	{
+		return;
+	}
+	if (liveOutputMonitors.empty())
+	{
+		refreshLiveOutputMonitors();
+	}
+	int wx = 0, wy = 0, ww = 0, wh = 0;
+	glfwGetWindowPos(glfwWindow, &wx, &wy);
+	glfwGetWindowSize(glfwWindow, &ww, &wh);
+	if (ww <= 0 || wh <= 0)
+	{
+		return;
+	}
+	output.config.x = wx;
+	output.config.y = wy;
+	output.config.hasPosition = true;
+
+	const int cx = wx + ww / 2;
+	const int cy = wy + wh / 2;
+	int bestMonitor = -1;
+	for (int i = 0; i < (int)liveOutputMonitors.size(); i++)
+	{
+		const LiveOutputMonitor &m = liveOutputMonitors[i];
+		if (cx >= m.x && cx < m.x + m.width &&
+			cy >= m.y && cy < m.y + m.height)
+		{
+			bestMonitor = i;
+			break;
+		}
+	}
+	if (bestMonitor < 0)
+	{
+		long long bestArea = 0;
+		for (int i = 0; i < (int)liveOutputMonitors.size(); i++)
+		{
+			const LiveOutputMonitor &m = liveOutputMonitors[i];
+			const int ix0 = std::max(wx, m.x);
+			const int iy0 = std::max(wy, m.y);
+			const int ix1 = std::min(wx + ww, m.x + m.width);
+			const int iy1 = std::min(wy + wh, m.y + m.height);
+			if (ix1 > ix0 && iy1 > iy0)
+			{
+				const long long area = (long long)(ix1 - ix0) * (long long)(iy1 - iy0);
+				if (area > bestArea)
+				{
+					bestArea = area;
+					bestMonitor = i;
+				}
+			}
+		}
+	}
+	if (bestMonitor >= 0)
+	{
+		output.config.monitorIndex = liveOutputMonitors[bestMonitor].index;
+		output.config.monitorName = liveOutputMonitors[bestMonitor].name;
+	}
 }
 
 string ofApp::makeLiveOutputId()
@@ -318,7 +392,11 @@ void ofApp::createLiveOutputWindow(int index)
 		if (resolvedMonitor < 0) return;
 	}
 	const LiveOutputMonitor &monitor = liveOutputMonitors[resolvedMonitor];
-	if (!virtualScreen) output.config.monitorIndex = monitor.index;
+	if (!virtualScreen)
+	{
+		output.config.monitorIndex = monitor.index;
+		output.config.monitorName = monitor.name;
+	}
 	// Never fullscreen a virtual screen: it would swallow a real display.
 	const bool wantFullscreen = output.config.fullscreen && !virtualScreen;
 
@@ -326,21 +404,36 @@ void ofApp::createLiveOutputWindow(int index)
 	settings.setGLVersion(3, 2);
 	settings.shareContextWith = mainWindow;
 	settings.monitor = monitor.index;
+	settings.decorated = !wantFullscreen;
 	settings.resizable = !wantFullscreen;
+	// Always initialize as OF_WINDOW so ofAppGLFWWindow::update() does not call
+	// ofAppGLFWWindow::setFullscreen(true) on frame 1 (which queries
+	// getCurrentMonitor() and snaps back to Monitor 0 on Windows).
+	settings.windowMode = OF_WINDOW;
 	settings.title = "Guipper - " + getLiveOutputDisplayName(index) +
 		(virtualScreen ? " (virtual)" : "");
 	if (wantFullscreen)
 	{
-		settings.windowMode = OF_FULLSCREEN;
 		settings.setSize(monitor.width, monitor.height);
+		settings.setPosition(ofVec2f(monitor.x, monitor.y));
 	}
 	else
 	{
 		output.config.width = ofClamp(output.config.width, 64, 16384);
 		output.config.height = ofClamp(output.config.height, 64, 16384);
-		settings.windowMode = OF_WINDOW;
 		settings.setSize(output.config.width, output.config.height);
-		if (!output.config.hasPosition)
+		bool validSavedPosition = output.config.hasPosition;
+		if (validSavedPosition && !virtualScreen)
+		{
+			const int cx = output.config.x + output.config.width / 2;
+			const int cy = output.config.y + output.config.height / 2;
+			if (cx < monitor.x || cx >= monitor.x + monitor.width ||
+				cy < monitor.y || cy >= monitor.y + monitor.height)
+			{
+				validSavedPosition = false;
+			}
+		}
+		if (!validSavedPosition)
 		{
 			output.config.x = monitor.x +
 				(monitor.width - output.config.width) / 2;
@@ -366,13 +459,45 @@ void ofApp::createLiveOutputWindow(int index)
 			window->makeCurrent();
 		}
 	} restoreCallingWindow;
+	output.ignoreMoveEvents = true;
 	output.window = ofCreateWindow(settings);
 	if (!output.window)
 	{
+		output.ignoreMoveEvents = false;
 		return;
 	}
 	output.createAttempted = false;
 	output.window->setWindowTitle(settings.title);
+	if (auto *glfwWindow = (GLFWwindow *)output.window->getWindowContext())
+	{
+		if (wantFullscreen)
+		{
+			glfwSetWindowAttrib(glfwWindow, GLFW_DECORATED, GLFW_FALSE);
+			glfwSetWindowAttrib(glfwWindow, GLFW_RESIZABLE, GLFW_FALSE);
+			glfwShowWindow(glfwWindow);
+			glfwSetWindowPos(glfwWindow, monitor.x, monitor.y);
+			glfwSetWindowSize(glfwWindow, monitor.width, monitor.height);
+#ifdef TARGET_WIN32
+			if (HWND hwnd = glfwGetWin32Window(glfwWindow))
+			{
+				SetWindowLongPtrW(hwnd, GWL_EXSTYLE, 0);
+				SetWindowLongPtrW(hwnd, GWL_STYLE, WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS);
+				SetWindowPos(hwnd, HWND_TOPMOST,
+					monitor.x, monitor.y, monitor.width, monitor.height,
+					SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+			}
+#endif
+		}
+		else
+		{
+			glfwSetWindowAttrib(glfwWindow, GLFW_DECORATED, GLFW_TRUE);
+			glfwSetWindowAttrib(glfwWindow, GLFW_RESIZABLE, GLFW_TRUE);
+			glfwShowWindow(glfwWindow);
+			glfwSetWindowPos(glfwWindow, output.config.x, output.config.y);
+			glfwSetWindowSize(glfwWindow, output.config.width, output.config.height);
+		}
+	}
+	output.ignoreMoveEvents = false;
 #ifdef TARGET_LINUX
 	auto glfwWindow = dynamic_pointer_cast<ofAppGLFWWindow>(output.window);
 	if (glfwWindow)
@@ -477,6 +602,35 @@ void ofApp::window_drawRender(ofEventArgs & args) {
 	}
 
 	const LiveOutputConfig &config = liveOutputs[index].config;
+	if (config.fullscreen && !config.virtualMonitor)
+	{
+		const int monIdx = resolveLiveOutputMonitor(config);
+		if (monIdx >= 0 && monIdx < (int)liveOutputMonitors.size())
+		{
+			const LiveOutputMonitor &mon = liveOutputMonitors[monIdx];
+			if (auto *glfwWindow = (GLFWwindow *)liveOutputs[index].window->getWindowContext())
+			{
+				int wx = 0, wy = 0, ww = 0, wh = 0;
+				glfwGetWindowPos(glfwWindow, &wx, &wy);
+				glfwGetWindowSize(glfwWindow, &ww, &wh);
+				if (wx != mon.x || wy != mon.y || ww != mon.width || wh != mon.height)
+				{
+					liveOutputs[index].ignoreMoveEvents = true;
+					glfwSetWindowPos(glfwWindow, mon.x, mon.y);
+					glfwSetWindowSize(glfwWindow, mon.width, mon.height);
+#ifdef TARGET_WIN32
+					if (HWND hwnd = glfwGetWin32Window(glfwWindow))
+					{
+						SetWindowPos(hwnd, HWND_TOPMOST,
+							mon.x, mon.y, mon.width, mon.height,
+							SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+					}
+#endif
+					liveOutputs[index].ignoreMoveEvents = false;
+				}
+			}
+		}
+	}
 	const float windowW = liveOutputs[index].window->getWidth();
 	const float windowH = liveOutputs[index].window->getHeight();
 	jp_gl::resetWindowDrawState(windowW, windowH);
@@ -551,7 +705,12 @@ void ofApp::exit(ofEventArgs & e) {
 	{
 		// Not one of the live outputs, so this is the main window closing:
 		// shut the whole app down, which also takes the output windows with it.
+		recovery.finish(false);
 		shutdownApp();
+		if (auto loop = ofGetMainLoop())
+		{
+			loop->shouldClose(0);
+		}
 		return;
 	}
 	LiveOutputRuntime &output = liveOutputs[index];
@@ -570,6 +729,7 @@ void ofApp::window_resized(ofResizeEventArgs & args) {
 	const int index = findLiveOutputByWindow(ofGetWindowPtr());
 	if (index < 0 || liveOutputs[index].config.fullscreen ||
 		liveOutputs[index].recreatePending ||
+		liveOutputs[index].ignoreMoveEvents ||
 		!liveOutputs[index].window ||
 		liveOutputs[index].window->getWindowMode() != OF_WINDOW)
 	{
@@ -586,17 +746,22 @@ void ofApp::window_resized(ofResizeEventArgs & args) {
 	}
 }
 void ofApp::window_moved(ofWindowPosEventArgs &args) {
+	(void)args;
 	const int index = findLiveOutputByWindow(ofGetWindowPtr());
 	if (index < 0 || liveOutputs[index].config.fullscreen ||
 		liveOutputs[index].recreatePending ||
+		liveOutputs[index].ignoreMoveEvents ||
 		!liveOutputs[index].window ||
 		liveOutputs[index].window->getWindowMode() != OF_WINDOW)
 	{
 		return;
 	}
-	liveOutputs[index].config.x = (int)args.x;
-	liveOutputs[index].config.y = (int)args.y;
-	liveOutputs[index].config.hasPosition = true;
+	auto *glfwWindow = (GLFWwindow *)liveOutputs[index].window->getWindowContext();
+	if (glfwWindow == nullptr || !glfwGetWindowAttrib(glfwWindow, GLFW_VISIBLE))
+	{
+		return;
+	}
+	syncLiveOutputMonitorFromWindow(index);
 }
 void ofApp::window_keyPressed(ofKeyEventArgs & e) {
 	if (e.key == 'f' || e.key == 'F')
@@ -606,8 +771,16 @@ void ofApp::window_keyPressed(ofKeyEventArgs & e) {
 		{
 			return;
 		}
-		liveOutputs[index].config.fullscreen =
-			!liveOutputs[index].config.fullscreen;
+		if (!liveOutputs[index].config.fullscreen)
+		{
+			syncLiveOutputMonitorFromWindow(index);
+			liveOutputs[index].config.fullscreen = true;
+		}
+		else
+		{
+			liveOutputs[index].config.fullscreen = false;
+			liveOutputs[index].config.hasPosition = false;
+		}
 		requestLiveOutputRecreate(index);
 		updateLiveOutputs();
 		saveSettings();

@@ -279,26 +279,9 @@ int JPboxgroup::getTabAtScreenPos(int screenX, int screenY) const
 
 JPbox_preset *JPboxgroup::getActivePreset() const
 {
-	if (activeGroupPath.empty()) return nullptr;
-
-	// Checked like every deeper level below. Only this first one was trusted,
-	// which is exactly the one that survives a clear() with a stale path.
-	if (activeGroupPath[0] < 0 || activeGroupPath[0] >= (int)boxes.size())
-	{
-		return nullptr;
-	}
-	JPbox *box = boxes[activeGroupPath[0]];
-	if (box == nullptr || box->getTipo() != JPbox::PRESETBOX) return nullptr;
-	JPbox_preset *preset = static_cast<JPbox_preset *>(box);
-
-	for (size_t depth = 1; depth < activeGroupPath.size(); depth++)
-	{
-		int idx = activeGroupPath[depth];
-		if (idx < 0 || idx >= (int)preset->boxes.size() || preset->boxes[idx] == nullptr) return nullptr;
-		if (preset->boxes[idx]->getTipo() != JPbox::PRESETBOX) return nullptr;
-		preset = static_cast<JPbox_preset *>(preset->boxes[idx]);
-	}
-	return preset;
+	// Misma resolución que la secuencia por vista: una sola implementación de
+	// la ruta, con el chequeo de cada nivel (un path viejo sobrevive a clear()).
+	return presetAtPath(activeGroupPath);
 }
 
 bool JPboxgroup::navigateToBreadcrumbLevel(int level)

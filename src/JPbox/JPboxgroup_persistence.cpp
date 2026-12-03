@@ -21,7 +21,11 @@ JPboxgroup::LoadResult validateStoredTree(const ofXml& xml, std::set<std::string
     if (format && format.getValue() != "1") return Result::UnsupportedVersion;
     if (!xml.getChild("activerender") && !xml.getChild("box")) return Result::InvalidComposition;
     for (auto node : xml.getChildren("box")) {
-        const auto source = jp_normalizePath(node.getChild("directory").getValue());
+        // Resuelto, no normalizado: acá se decide si un grupo cargado se puede
+        // abrir, y un grupo escrito por una versión anterior vive en data/data/.
+        // Con la ruta normalizada el hijo no se encontraba y TODA la composición
+        // se rechazaba como AssetError.
+        const auto source = jp_resolveStoredPath(node.getChild("directory").getValue());
         if (ofTrim(source).empty()) { detail = node.getChild("nombre").getValue(); return Result::InvalidComposition; }
         if ((jp_media::isImage(source) || jp_media::isVideo(source)) && !ofFile::doesFileExist(source)) {
             detail=source;return Result::AssetError;
@@ -35,10 +39,11 @@ JPboxgroup::LoadResult validateStoredTree(const ofXml& xml, std::set<std::string
             }
         }
         if (ofToLower(ofFilePath::getFileExt(source)) == "xml") {
-            const auto path = std::filesystem::absolute(ofToDataPath(source, true)).lexically_normal().string();
+            const auto readable = jp_readablePath(source);
+            const auto path = std::filesystem::absolute(ofToDataPath(readable, true)).lexically_normal().string();
             if (stack.size() >= 64 || !stack.insert(path).second) { detail = source; return Result::InvalidComposition; }
             ofXml child;
-            if (!child.load(path)) { detail = source; return Result::AssetError; }
+            if (!child.load(readable)) { detail = source; return Result::AssetError; }
             const auto result = validateStoredTree(child, stack, detail);
             stack.erase(path);
             if (result != Result::Success) return result;
@@ -65,13 +70,14 @@ bool JPboxgroup::validateGroupFile(const string& path, string* errorDetail) {
     string ignored;
     string& lastLoadErrorDetail = errorDetail ? *errorDetail : ignored;
     lastLoadErrorDetail.clear();
+    const string readable = jp_readablePath(path);
     ofXml xml;
-    if (!xml.load(path) || !xml.getChild("box")) { lastLoadErrorDetail = path; return false; }
-    std::set<std::string> stack{std::filesystem::absolute(ofToDataPath(path,true)).lexically_normal().string()};
+    if (!xml.load(readable) || !xml.getChild("box")) { lastLoadErrorDetail = path; return false; }
+    std::set<std::string> stack{std::filesystem::absolute(ofToDataPath(readable,true)).lexically_normal().string()};
     if (validateStoredTree(xml,stack,lastLoadErrorDetail) != LoadResult::Success) return false;
     JPbox_preset candidate;
     try {
-        candidate.setup(path,"group-validation");
+        candidate.setup(readable,"group-validation");
         const bool valid=!candidate.boxes.empty() && validBuiltTree(&candidate,lastLoadErrorDetail);
         candidate.clear(); return valid;
     } catch (...) { candidate.clear(); return false; }
@@ -198,14 +204,15 @@ void JPboxgroup::load2(string _dirinput)
 std::shared_ptr<JPboxgroup::PreparedSession> JPboxgroup::parseSession(const string &path)
 {
     auto candidate=std::make_shared<PreparedSession>(); candidate->path=path;
-    if(!candidate->xml.load(path)) { candidate->result=LoadResult::ReadError; candidate->error=path; return candidate; }
+    const string readable = jp_readablePath(path);
+    if(!candidate->xml.load(readable)) { candidate->result=LoadResult::ReadError; candidate->error=path; return candidate; }
     std::set<string> stack;
-    stack.insert(std::filesystem::absolute(ofToDataPath(path,true)).lexically_normal().string());
+    stack.insert(std::filesystem::absolute(ofToDataPath(readable,true)).lexically_normal().string());
     candidate->result=validateStoredTree(candidate->xml,stack,candidate->error);
     if(candidate->result!=LoadResult::Success) return candidate;
     for(auto node:candidate->xml.getChildren("box")) {
         candidate->declarations.push_back(node);
-        const auto directory=jp_normalizePath(node.getChild("directory").getValue());
+        const auto directory=jp_resolveStoredPath(node.getChild("directory").getValue());
         if(ofToLower(ofFilePath::getFileExt(directory))=="xml") {
             auto child=parseSession(directory);child->presetContext=true;
             if(child->result!=LoadResult::Success) {candidate->result=child->result;candidate->error=child->error;return candidate;}
@@ -231,8 +238,9 @@ JPboxgroup::LoadResult JPboxgroup::buildSessionNode(PreparedSession &candidate, 
 		// cout << "x : " << y.getValue() << endl;
 		// cout << "Directory : " << directory.getValue() << endl;
 
-		JPbox *bx = missingStoredShader(jp_normalizePath(directory.getValue())) ? nullptr
-            : jp_box_factory::create(directory.getValue(),
+		const auto storedPath = jp_resolveStoredPath(directory.getValue());
+		JPbox *bx = missingStoredShader(storedPath) ? nullptr
+            : jp_box_factory::create(storedPath,
 			jp_box_factory::Context::Stored);
         if (!bx) {
             const string skipped=nombre.getValue()+" ("+directory.getValue()+")";
@@ -245,8 +253,8 @@ JPboxgroup::LoadResult JPboxgroup::buildSessionNode(PreparedSession &candidate, 
 
         boxes.push_back(bx);
         try {
-            if(group) static_cast<JPbox_preset *>(bx)->setupPrepared(jp_normalizePath(directory.getValue()),nombre.getValue(),group->xml,group->nodes);
-            else bx->setup(jp_normalizePath(directory.getValue()), nombre.getValue());
+            if(group) static_cast<JPbox_preset *>(bx)->setupPrepared(storedPath,nombre.getValue(),group->xml,group->nodes);
+            else bx->setup(storedPath, nombre.getValue());
         }
         catch (const std::exception& error) {
             ofLogError("session") << error.what();

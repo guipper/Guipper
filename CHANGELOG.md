@@ -7,6 +7,14 @@ límites se registran por separado en `mds/PRUEBA_*.md`.
 
 ## Sin publicar
 
+- Seguimiento de manos y cuerpo en Windows: el panel ya lista la cámara RGB integrada de la notebook además de Kinect, y funciona con Kinect Azure. La captura real de Seguimiento estaba compilada solo para Linux, así que en Windows el vínculo quedaba en "Captura no disponible en esta plataforma" y la lista de cámaras salía vacía. Ahora el proceso MediaPipe se lanza con `CreateProcess` sobre el mismo `worker.py` y el mismo protocolo, la cámara de PC se comparte con CAMARITA (un solo grabber por dispositivo, abierto y actualizado en el hilo de render) y el panel indica qué backend de Kinect está usando (`Azure Kinect` o `Kinect v2`), deshabilitando la fuente si el perfil apunta al que este equipo no puede abrir. El runtime se instala con `scripts\install_hand_tracking_windows.ps1` (Python 3.12, modelos verificados con SHA-256) en `%LOCALAPPDATA%\Guipper\hand-tracking`.
+
+- Live output en Windows: el fullscreen abre en el monitor elegido, no en el principal. OF colocaba la ventana de salida dividiendo las coordenadas de pantalla por la escala del panel principal (150% en la notebook), así que la ventana caía sobre la pantalla 1 y el fullscreen la seguía; ahora se posiciona con GLFW sobre el monitor elegido, en fullscreen y en modo ventana, y la posición que se guarda ya está en coordenadas de pantalla. Con dos monitores del mismo modelo el monitor se resuelve por índice, no por nombre.
+
+- Guardar y volver a abrir una composición cae ahora en el mismo archivo. El diálogo de guardado devuelve una ruta dentro del binario y lo escrito se reubica en el perfil del usuario, pero la sesión activa seguía apuntando a la ruta vieja: el load siguiente avisaba "File was not found" con el trabajo ya guardado en otro lado. Los grupos se escribían además en `data/data/groups` mientras la carga los buscaba en `data/groups`; ahora se guardan donde se leen y los grupos viejos siguen abriéndose desde su ubicación anterior. Un grupo sin archivo propio ya no cancela el guardado de toda la composición.
+
+- Secuencia/galería por vista: `e` (o `/setactivecycle`, o el botón MIDI) arma el ciclo en la vista abierta, así que un boxgroup cicla sus propias cajas de a una: la activa y su cadena de entrada quedan encendidas y el resto se apaga. Sigue corriendo al navegar a otra pestaña, el slider de duración aparece en la vista armada y el diagnóstico indica qué vista está ciclando.
+
 - Atajos para recorrer grupos hermanos, subir al padre, buscar y renombrar; indicadores diferenciados de vista en edición, caja seleccionada y salida del grupo/render principal. Ayuda ES/EN integrada.
 
 - Buscador de grupos con rutas completas y menú contextual para abrir, localizar en el lienzo o renombrar grupos.

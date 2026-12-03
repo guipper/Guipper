@@ -184,9 +184,12 @@ namespace
 			R"(C:\Program Files\Microsoft\Edge\Application\msedge.exe)"
 		};
 
-		if (const char *localAppData = std::getenv("LOCALAPPDATA"))
+		char *localAppData = nullptr;
+		size_t localAppDataLen = 0;
+		if (_dupenv_s(&localAppData, &localAppDataLen, "LOCALAPPDATA") == 0 && localAppData != nullptr)
 		{
 			std::filesystem::path local(localAppData);
+			std::free(localAppData);
 			candidates.push_back(local / "Google" / "Chrome" / "Application" / "chrome.exe");
 			candidates.push_back(local / "Microsoft" / "Edge" / "Application" / "msedge.exe");
 		}
