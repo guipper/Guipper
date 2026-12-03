@@ -29,7 +29,7 @@ void main()
 	}
 	
 	
-	float t2_f = (t2.r+t2.g+t2.b)/3.;
+	float t2_f = (t2.r+t2.g+t2.b)/3. * t2.a;
 	vec2 uv2 = uv;
 	float limit = 0.5;
 	float moffsetx = mapr(offsetx,-limit,limit);
@@ -39,7 +39,7 @@ void main()
 	
 	vec3 fin = t1.rgb;
 
-	fragColor = vec4(t1.rgb,1.0);
+	fragColor = t1;
 
 
 }

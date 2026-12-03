@@ -19,7 +19,7 @@ void main()
 	vec2 uv = gl_FragCoord.xy/resolution;
 		// uv.y = 1.-uv.y;
 	vec4 t2 =  texture(texture2,uv);
-	float t2_f = (t2.r+t2.g+t2.b)/3.;
+	float t2_f = (t2.r+t2.g+t2.b)/3. * t2.a;
 	
 	vec2 uv2 = uv;
 		 //uv2.y = 1.-uv.y;
@@ -48,7 +48,7 @@ void main()
 	
 	vec3 fin = t1.rgb;
 
-	fragColor = vec4(t1.rgb,1.0);
+	fragColor = t1;
 
 
 }

@@ -247,7 +247,7 @@ namespace jp_kinect_azure
 #else
 		struct Api
 		{
-			HMODULE module = nullptr;
+			void *module = nullptr; // No Windows handle types in the unsupported-platform stub.
 			std::string directory;
 		};
 		Api &api()

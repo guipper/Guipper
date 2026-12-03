@@ -16,6 +16,9 @@ JPbox_preset::~JPbox_preset()
 
 void JPbox_preset::setup(string _directory, string _name)
 {
+	if (!std::filesystem::path(_directory).is_absolute() || !ofFile::doesFileExist(_directory)) {
+		_directory = jp_normalizePath(_directory);
+	}
 
 	// JPbox::setup(jp_constants::p_font);
 	JPbox::setup(_directory, _name);
@@ -44,7 +47,15 @@ void JPbox_preset::setup(string _directory, string _name)
 		// cout << "x : " << y.getValue() << endl;
 		// cout << "Directory : " << directory.getValue() << endl;
 
-		JPbox *bx = jp_box_factory::create(directory.getValue(),
+		const string childDir = jp_normalizePath(directory.getValue());
+		if (ofToLower(ofFilePath::getFileExt(childDir)) == "frag" && !ofFile::doesFileExist(childDir))
+		{
+			ofLogWarning("JPbox_preset")
+				<< "skipping missing shader '" << nombre.getValue()
+				<< "' (" << childDir << ")";
+			continue;
+		}
+		JPbox *bx = jp_box_factory::create(childDir,
 			jp_box_factory::Context::Stored);
 		if (bx == nullptr)
 		{
@@ -57,7 +68,9 @@ void JPbox_preset::setup(string _directory, string _name)
 			continue;
 		}
 
-		bx->setup(jp_resolveStoredPath(directory.getValue()), nombre.getValue());
+		// El archivo puede estar donde dice la ruta normalizada o un nivel más
+		// arriba (sesiones viejas escribieron en data/data): manda lo que existe.
+		bx->setup(jp_resolveStoredPath(childDir), nombre.getValue());
 		bx->setPos(x.getIntValue(), y.getIntValue());
 
 		// Load onoff and bypass states
@@ -947,7 +960,7 @@ ofXml JPbox_preset::snapshotXml()
 		data.appendChild("nombre").set(boxes[i]->name);
 		data.appendChild("x").set(boxes[i]->x);
 		data.appendChild("y").set(boxes[i]->y);
-		data.appendChild("directory").set(boxes[i]->dir);
+		data.appendChild("directory").set(jp_portablePath(boxes[i]->dir));
 		data.appendChild("uid").set(boxes[i]->uid);
 		data.appendChild("tooutput").set(boxes[i]->getOutputCandidate());
 		data.appendChild("onoff").set(boxes[i]->getonoff());
@@ -1038,5 +1051,7 @@ bool JPbox_preset::save()
     }
     // Se escribe donde se lee: el prefijo legacy data/ sobre la raíz del perfil
     // dejaba los grupos en data/data/groups y la carga no los encontraba.
-    return jp::saveXml(snapshotXml(), jp_normalizePath(dir));
+    const string targetDir = jp_normalizePath(dir);
+    dir = targetDir;
+    return jp::saveXml(snapshotXml(), targetDir);
 }
