@@ -1,3 +1,4 @@
+#include "../JPutils/jp_perf.h"
 #include "../JPgui/jp_hand_panel.h"
 #include "../JPutils/jp_text_input.h"
 #include "jp_media_time.h"
@@ -3968,6 +3969,7 @@ void JPboxgroup::draw_paramswindow()
 }
 void JPboxgroup::draw_conections()
 {
+    jp_perf::Scope profile("graph.connections");
 	// DRAW CONECTIONS :
 	ofSetLineWidth(2);
 	for (int i = boxes.size() - 1; i >= 0; i--)

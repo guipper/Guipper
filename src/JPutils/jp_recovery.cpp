@@ -1,4 +1,5 @@
 #include "jp_recovery.h"
+#include "jp_perf.h"
 #include "../JPbox/JPboxgroup.h"
 #include <functional>
 #include <map>
@@ -12,6 +13,7 @@ struct Capture {
     std::string identity;
 };
 Capture captureGraph(JPboxgroup& group) {
+    jp_perf::Scope profile("recovery.snapshot");
     std::vector<ofXml> documents;
     std::vector<std::string> names;
     std::map<std::string, std::string> groupNames;

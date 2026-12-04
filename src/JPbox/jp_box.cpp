@@ -1,6 +1,7 @@
 
 #include "defines.h"
 #include "jp_box.h"
+#include "../JPutils/jp_perf.h"
 #include "../ofApp.h"
 
 namespace
@@ -23,6 +24,7 @@ void apply(const std::vector<JPbox *> &boxes,
 		   uint64_t frame,
 		   bool forceFullRate)
 {
+	jp_perf::Scope profile("graph.schedule");
 	const int boxCount = (int)boxes.size();
 	std::vector<bool> fullRate(boxCount, forceFullRate);
 

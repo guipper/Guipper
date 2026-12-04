@@ -6,6 +6,7 @@
 #include "jp_text_input_test.h"
 
 #include "../ofApp.h"
+#include "jp_perf_graph_visual_test.h"
 #include "jp_audio.h"
 #include "jp_parameter_xml.h"
 #include "../JPbox/jp_box_factory.h"
@@ -2336,6 +2337,7 @@ namespace
 bool jp_persistence_test::run(ofApp &app)
 {
 	const char *testMode = std::getenv("GUIPPER_PERSISTENCE_TEST");
+    if(testMode && string(testMode)=="perf_graph_visual") return jp_perf_graph_visual_test::run(app);
     if(testMode&&string(testMode)=="disregula") {
         bool passed=true;
         auto check=[&](bool ok,const string &label){if(!ok)ofLogError("disregula-test")<<label;passed&=ok;};

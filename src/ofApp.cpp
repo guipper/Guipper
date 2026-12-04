@@ -5,6 +5,8 @@
 #include <ctime>
 #include "JPutils/jp_storage.h"
 #include "ofApp.h"
+#include "JPutils/jp_perf_gl.h"
+#include "JPutils/jp_perf_benchmark.h"
 #ifdef TARGET_LINUX
 #include "ofGstUtils.h"
 #endif
@@ -357,6 +359,7 @@ void ofApp::setup() {
         ofSetWindowTitle("Guipper - Curado");
         enterScreen(SHADER_INDEX);
     }
+    jp_perf_benchmark::setup(*this);
     jp::recordEvent("startup_complete");
     // Modo de verificacion del sync, sin tocar la UI: baja la biblioteca,
     // importa lo que compile, escribe un reporte en cache y sale.
@@ -590,6 +593,7 @@ void ofApp::registerSurfaces()
 // EDITOR and is therefore closed as far as the surface stack is concerned.
 void ofApp::enterScreen(int screen)
 {
+    jp_perf::Scope event(screen==SHADER_INDEX ? "event.import.open" : pantallaActiva==SHADER_INDEX ? "event.import.close" : nullptr);
 	const bool changed = pantallaActiva != screen;
     if (screen != SHADER_INDEX) {
         shaderNameFocused = false;
@@ -634,6 +638,10 @@ void ofApp::enterScreen(int screen)
 }
 
 void ofApp::update() {
+    jp_perf::beginFrame();
+    if (jp_perf::enabled()) jp_perf::gpu().poll();
+    jp_perf::Scope profileUpdate("cpu.update");
+    jp_perf_benchmark::update(*this);
     jp_hand::beginFrame();
     jp_hand_ui::beginFrame();
     if (kinectTest.active) updateKinectTest(*this);
@@ -741,7 +749,7 @@ void ofApp::update() {
         }
     }
     // Keep the offered snapshot intact until the user resolves it.
-    if (recoveryCandidate.empty()) recovery.tick(boxes, ofGetElapsedTimef());
+    if (recoveryCandidate.empty()) { jp_perf::Scope stage("recovery.tick"); recovery.tick(boxes, ofGetElapsedTimef()); }
 
 	const auto updateStart = ProfileClock::now();
 	// Publishes last frame's media pass totals before this frame's boxes start
@@ -794,8 +802,8 @@ void ofApp::update() {
 	}
 	boxes.setRequiredRenderSources(requiredRenderSources);
 	stageStart = ProfileClock::now();
-	boxes.update();
-    boxes.pollSessionLoad();
+	{ jp_perf::Scope stage("cpu.graph"); jp_perf::GpuScope gpuStage("gpu.graph"); boxes.update(); }
+    { jp_perf::Scope stage("session.prepare"); boxes.pollSessionLoad(); }
     if(pantallaActiva==OPCIONES && transitionSettingsExpanded) updateTransitionPreview();
     if(!boxes.sessionPreparing()) toasts.close("transition-preparing");
     const auto &qualityState=boxes.mainTransitionState();
@@ -930,6 +938,8 @@ void ofApp::update() {
 	}
 }
 void ofApp::draw() {
+    jp_perf::Scope profileDraw("cpu.draw");
+    jp_perf::GpuScope gpuDraw("gpu.draw");
     jp_text_input::spanish()=language!=0;
     jp_text_input::controller().beginFrame();
 	const auto drawStart = ProfileClock::now();
@@ -7911,6 +7921,7 @@ void ofApp::keyPressed(int key) {
 		}
 
 		if (key == 'z') {
+            jp_perf::Scope event(boxes.hasCue() ? "event.cue.close" : "event.cue.open");
 			// Cue the selected box for the graph on screen; falls back to that
 			// graph's active render (works in main and inside any box-group).
 			int cueIndex = boxes.getCueEntryIndexForCurrentView();
@@ -8346,6 +8357,7 @@ void ofApp::mousePressed(int x, int y, int button) {
 	{
 		const int tabScreen = getScreenTabAtPos(x, y);
 		if (tabScreen == kCuePanelBarItem) {
+            jp_perf::Scope event(boxes.hasCue() ? "event.cue.close" : "event.cue.open");
 			if (boxes.getCuePreviewBox() != nullptr) {
 				boxes.setCueBoxByIndex(-1);
 			} else {
@@ -9707,6 +9719,10 @@ void ofApp::shutdownApp() {
 		return;
 	}
 	appShutdownDone = true;
+    if (const char *report = std::getenv("GUIPPER_PROFILE_REPORT"))
+        jp_perf::writeReport(report, {{"renderer",gpuRenderer},{"gl_version",gpuGlVersion},
+            {"width",jp_constants::renderWidth},{"height",jp_constants::renderHeight}});
+    if (jp_perf::enabled()) jp_perf::gpu().clear();
 	// Stop the shared worker even when a preview or undo entry still owns it.
 	jp_hand::shutdown();
 	JPbox_kinect2::shutdownSharedCapture();

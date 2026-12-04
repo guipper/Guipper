@@ -1,0 +1,97 @@
+# Rendimiento de CUE e IMPORT
+
+La optimización conserva la resolución de render, el orden del grafo, las
+animaciones, el feedback y la cadencia previa de las miniaturas. No aplica una
+reducción automática de calidad.
+
+## Medición
+
+`GUIPPER_PROFILE_REPORT=/ruta/absoluta/informe.json` activa una traza acotada y
+escribe el informe al cerrar normalmente Guipper. Sin esta variable ni
+`GUIPPER_PROFILE`, los nuevos temporizadores no registran muestras.
+
+El informe contiene CPU de update/draw/grafo, eventos de apertura/cierre,
+preparación y liberación de CUE, biblioteca IMPORT, recuperación, planificación
+y conexiones. Incluye p50/p95/p99, máximo, media, muestras y cuadros superiores a
+33 y 100 ms. Los percentiles usan las últimas 32768 muestras de cada métrica;
+conteos, media y máximo abarcan toda la medición. Hay un máximo de 96 métricas.
+
+`frame.interval` mide tiempo entre comienzos de update, incluyendo callbacks,
+draw y la espera del bucle. No es una medición de latencia del monitor. Los
+eventos y las muestras llevan número de cuadro y tiempo monotónico para examinar
+también los cuadros posteriores al clic.
+
+Cuando el contexto soporta timer queries se registran `gpu.graph` y `gpu.draw`.
+Solo se leen resultados disponibles; si se agota la cola se descarta la muestra.
+No hay `glFinish` ni esperas de GPU en el perfilador. El informe identifica
+explícitamente el modo CPU cuando no está disponible la medición GPU. La
+implementación actual usa ese modo en macOS y OpenGL ES.
+
+## Benchmark reproducible
+
+Compilar antes y después desde la misma revisión base, con el mismo compilador
+y perfilador. Ejecutar secuencialmente, sin otra instancia de Guipper, compilación
+o carga GPU concurrente. Mantener la misma GPU, alimentación y configuración.
+
+```sh
+python3 tests/run_performance.py --binary /ruta/baseline/Guipper --output /tmp/perf-before
+python3 tests/run_performance.py --binary /ruta/optimized/Guipper --output /tmp/perf-after
+```
+
+El script copia recursos y ejecutable, crea un perfil temporal y no consulta ni
+modifica las composiciones o preferencias personales. En Linux, configurar
+`LD_LIBRARY_PATH` si FMOD no está junto al ejecutable. Para NVIDIA PRIME usar las
+mismas variables `__NV_PRIME_RENDER_OFFLOAD=1` y
+`__GLX_VENDOR_LIBRARY_NAME=nvidia` en ambas ejecuciones.
+
+El protocolo completo usa 1080p/60 FPS, 30 segundos de calentamiento y tres
+mediciones de cinco minutos por escenario: 50 y 100 cajas sintéticas conectadas,
+Disregula GIP y GI2P. Cada medición hace 30 aperturas/cierres de IMPORT y CUE,
+alternando teclado y botones. Los eventos pasan por los handlers reales. Se
+guardan hash del ejecutable, configuración, logs y JSON por ejecución.
+
+`--scene`, `--seconds`, `--warmup` y `--repeat` permiten una prueba breve. El
+manifiesto la identifica como protocolo incompleto. `--actions idle` sirve para
+comparar la misma composición sin alternar paneles. Una compilación o un smoke
+test no demuestran estabilidad durante una sesión completa.
+
+## Ciclo de vida
+
+CUE aparece como **Preparando CUE**. Durante ese estado no permite editar ni
+aplicar el borrador. Se puede cerrar en cualquier momento; la salida continúa.
+La preparación y liberación se reparten con un presupuesto cooperativo de 2 ms
+por cuadro. Una asignación o llamada individual del driver puede excederlo.
+La copia lógica inicial también tiene un costo medido (`cue.snapshot`), que
+puede crecer en dibujos PAINT muy grandes.
+
+Los grupos se clonan desde memoria y los programas enlazados se reutilizan;
+texturas y estado de feedback del borrador son independientes. Cerrar retira
+inmediatamente los consumidores y las referencias del inspector, antes de
+destruir progresivamente los recursos en el hilo de render. Cambiar de escena
+invalida la preparación anterior. Aplicar conserva su comportamiento previo y
+todavía puede asignar una copia de la escena saliente para la transición.
+
+IMPORT muestra su último catálogo y lo actualiza en un worker. Las solicitudes
+se agrupan; resultados de generaciones anteriores se descartan. Conserva
+búsqueda, scroll, selección, carpetas y previsualización. La primera apertura
+muestra carga hasta recibir el catálogo. Seleccionar una nueva previsualización
+todavía puede compilar recursos GL; se mide como una operación distinta del
+toggle. La previsualización oculta deja de renderizar y participar en capturas.
+
+La detección de cambios de shaders comparte consultas por ruta cada 250 ms.
+Guardar desde el editor despierta al worker. Recargar sigue ocurriendo en render
+y conserva el último programa válido ante errores. El alcance del autoreload
+permanece en las cajas del nivel principal, igual que antes.
+
+## Comprobaciones
+
+Las pruebas unitarias incluyen percentiles/memoria acotada, concurrencia del
+perfilador, catálogo/caché, cancelación de scans, generación del watcher e
+igualdad de índices frente a los recorridos anteriores.
+
+Las regresiones gráficas cubren cancelación y reapertura de CUE, aislamiento de
+parámetros y FBO, programas compartidos, grupos anidados sin guardar, capturas,
+importación, XML, alpha, Disregula y continuidad del feedback. Ejecutarlas en
+perfiles temporales. Windows y macOS requieren compilación y validación nativa;
+los resultados Linux no las sustituyen. NDI requiere su runtime y se informa
+separadamente cuando no está instalado.

@@ -33,6 +33,11 @@ UNIFORM_HEADERS := ../src/JPutils/jp_uniform_parser.h
 TARGETS := hand_tracking_tests text_render_tests youtube_tests screen_capture_tests transition_tests text_edit_tests review_tests toast_tests shader_catalog_tests appimage_backend_tests update_service_tests app_paths_tests $(UNIFORM_TARGET) $(AUDIO_TARGET) $(MEDIA_TARGET) $(PAINT_TARGET) $(GRAPH_TARGET) $(WRAP_TARGET) $(KEYMAP_TARGET) $(OSC_TARGET) $(EDITOR_SHORTCUT_TARGET) $(MAPPING_BOOLEAN_TARGET)
 
 TARGETS += kinect_particles_tests tracking_body_tests crowd_tracking_tests record3d_protocol_tests depth_filter_tests phone_pose_tests
+TARGETS += perf_tests
+
+perf_tests: perf_tests.cpp ../src/JPutils/jp_perf.h
+	$(CXX) $(CXXFLAGS) -pthread perf_tests.cpp -o $@
+
 .PHONY: all run tsan clean
 
 all: $(TARGETS)
@@ -102,6 +107,7 @@ phone_pose_tests: phone_pose_tests.cpp ../src/JPutils/jp_hand_tracking.h ../src/
 	$(CXX) $(CXXFLAGS) phone_pose_tests.cpp -o $@
 
 run: $(TARGETS)
+	GUIPPER_PROFILE=1 ./perf_tests
 	./kinect_particles_tests
 	./record3d_protocol_tests
 	./depth_filter_tests
