@@ -2513,8 +2513,10 @@ bool jp_persistence_test::run(ofApp &app)
         jp_constants::renderWidth = 640; jp_constants::renderHeight = 360;
         app.ndiSender.SetReadback(); app.ndiSender.SetAsync();
         if (!app.ndiSender.CreateSender(source, 640, 360)) return false;
-        JPbox_ndi receiver;
-        receiver.setup("ndiReceiver", "NDI smoke test");
+        app.boxes.clear();
+        auto *receiverBox = dynamic_cast<JPbox_ndi *>(app.boxes.addBox("ndiReceiver", 240, 250));
+        if (!receiverBox) return false;
+        auto &receiver = *receiverBox;
         receiver.setonoff(true);
         ofFbo pattern;
         int frames = 0, goodColors = 0, dark = 0, light = 0, resizedFrames = 0;
@@ -2524,15 +2526,16 @@ bool jp_persistence_test::run(ofApp &app)
         double connectedAt = 0;
         while (ofGetElapsedTimef() - start < 15) {
             if (!selected) {
-                receiver.ndiReceiver.FindSenders();
-                const int count = receiver.ndiReceiver.GetSenderCount();
+                receiver.refreshSources();
+                const int count = receiver.availableSources().size();
                 for (int i = 0; i < count; ++i) {
-                    const string name = receiver.ndiReceiver.GetSenderName(i);
+                    const string name = receiver.availableSources()[i];
                     if (name.find("(" + string(reply) + ")") == string::npos) continue;
-                    receiver.ndiReceiver.SetSenderName(name);
-                    receiver.activesender = i;
-                    receiver.parameters.setFloatValue((i + .25f) / count, 5);
-                    selected = true;
+                    receiver.layoutInspector(10, 10, 410);
+                    receiver.clickInspector(20, 40, OF_MOUSE_BUTTON_LEFT);
+                    for (int row = 0; row <= i; ++row) receiver.keyInspector(OF_KEY_DOWN);
+                    receiver.keyInspector(OF_KEY_RETURN);
+                    selected = receiver.selectedSource() == name;
                     break;
                 }
             }
@@ -2571,10 +2574,49 @@ bool jp_persistence_test::run(ofApp &app)
             if (elapsed >= 4) break;
             ofSleepMillis(16);
         }
-        receiver.clear(); app.ndiSender.ReleaseSender();
-        const bool passed = frames >= 30 && goodColors >= frames - 3 && dark > 3 && light > 3 && resizedFrames > 10;
+        const string selectedName = receiver.selectedSource();
+        ofXml state; receiver.saveCustomState(state);
+        bool selectionPassed = selected && receiver.bInitialized && state.getChild("ndi_source").getValue() == selectedName;
+        receiver.selectSource(""); receiver.loadCustomState(state);
+        selectionPassed &= receiver.selectedSource() == selectedName;
+        receiver.selectSource("");
+        ofXml unselected; receiver.saveCustomState(unselected); receiver.loadCustomState(unselected); receiver.update();
+        selectionPassed &= receiver.selectedSource().empty() && !receiver.bInitialized;
+        ofXml legacy; receiver.parameters.setFloatValue(1.f, 5); receiver.loadCustomState(legacy); receiver.update();
+        selectionPassed &= !receiver.availableSources().empty() && receiver.selectedSource() == receiver.availableSources().back();
+        receiver.loadCustomState(state);
+        // Keep the old parameter slot so legacy XML values still load in order.
+        selectionPassed &= receiver.parameters.getName(5) == "reciever" && receiver.parameters.getSize() == 7;
+        app.boxes.openguinumber = 0; app.boxes.setControllers();
+        selectionPassed &= app.boxes.controllers[5]->width == 0;
+        receiver.layoutInspector(10, 10, 410);
+        receiver.clickInspector(20, 40, OF_MOUSE_BUTTON_RIGHT);
+        const auto &sources = receiver.availableSources();
+        const int selectedIndex = int(std::find(sources.begin(), sources.end(), selectedName) - sources.begin());
+        selectionPassed &= !sources.empty() && receiver.selectedSource() == sources[(selectedIndex + sources.size() - 1) % sources.size()];
+        receiver.selectSource(selectedName);
+        receiver.clickInspector(20, 40, OF_MOUSE_BUTTON_LEFT);
+        receiver.keyInspector(OF_KEY_ESC);
+        selectionPassed &= !receiver.sourceSelectorOpen() && receiver.selectedSource() == selectedName;
+        // A named but unavailable source must wait, never choose another one.
+        receiver.selectSource("Guipper missing source for test"); receiver.update();
+        selectionPassed &= !receiver.bInitialized && receiver.selectedSource() == "Guipper missing source for test";
+        receiver.selectSource(selectedName);
+        if (const char *shot = std::getenv("GUIPPER_NDI_TEST_SHOT")) {
+            receiver.clickInspector(20, 40, OF_MOUSE_BUTTON_LEFT);
+            app.boxes.setControllers();
+            // The inspector's scissor is defined in window coordinates.
+            // Draw to the window back buffer, as in the UI screenshot harness.
+            jp_gl::resetWindowDrawState(ofGetWidth(), ofGetHeight());
+            ofClear(18,22,26,255); app.boxes.draw(true);
+            ofImage image; image.grabScreen(0,0,ofGetWidth(),ofGetHeight()); image.save(shot);
+            receiver.closeSourceSelector();
+        }
+        app.ndiSender.ReleaseSender();
+        const bool passed = selectionPassed && frames >= 30 && goodColors >= frames - 3 && dark > 3 && light > 3 && resizedFrames > 10;
         ofLogNotice("ndi-test") << "frames=" << frames << " colors=" << goodColors << " dark=" << dark
-            << " light=" << light << " resized=" << resizedFrames << " passed=" << passed;
+            << " light=" << light << " resized=" << resizedFrames << " selector=" << selectionPassed << " passed=" << passed;
+        app.boxes.clear();
         return passed;
     }
 #endif

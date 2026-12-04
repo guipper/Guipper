@@ -37,11 +37,18 @@ y 106 cuadros después de cambiar el tamaño del FBO de origen. Resultado: PASS.
 1. Instalar el runtime compatible en ambos equipos y reiniciar Guipper.
 2. Conectar ambos a la misma red, preferentemente por Ethernet gigabit.
 3. En el emisor, activar `SETTINGS → NDI Output` y elegir la salida de la composición.
-4. En el receptor, pulsar `n`, seleccionar la señal del otro equipo con el
-   parámetro `reciever` de la caja NDI y conectarla al mezclador o shader.
+4. En el receptor, pulsar `n`, abrir **Señal NDI** y elegir el nombre del otro
+   equipo. **Actualizar** vuelve a buscar señales. Conectar la caja al mezclador
+   o shader. El clic derecho en el selector retrocede a la señal anterior.
 5. Enviar la mezcla final por HDMI al proyector. Evitar devolver esa mezcla al
    emisor si este la incorpora de nuevo, porque se formaría una realimentación.
 
 En Mac, [NDI Video Monitor](https://docs.ndi.video/all/using-ndi/ndi-tools/ndi-tools-for-mac/video-monitor)
 permite comprobar la señal independientemente de Guipper. Sigue pendiente la
 validación entre Linux y la Mac real, incluyendo red, reconexión y carga de visuales.
+
+La fuente elegida se guarda por nombre. Si deja de estar disponible, la caja
+espera esa misma señal. **Sin selección** detiene la recepción. El antiguo slot
+`reciever` se conserva oculto para cargar composiciones anteriores; su índice
+se convierte a nombre al encontrar los emisores. El selector admite flechas,
+Enter y Esc; los cambios participan de undo/redo y de CUE.

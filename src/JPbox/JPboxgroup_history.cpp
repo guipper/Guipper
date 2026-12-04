@@ -1170,6 +1170,11 @@ bool JPboxgroup::applyGraphEdit(JPGraphEdit &edit)
 			edit.paramAfter);
 		break;
     case JPGraphEdit::SetCustomState: {
+#ifdef NDI
+        if (auto *ndi = dynamic_cast<JPbox_ndi *>(findBoxForEdit(*list, edit.boxUid))) {
+            ndi->selectSource(edit.customAfter); break;
+        }
+#endif
         auto *text=dynamic_cast<JPbox_text *>(findBoxForEdit(*list,edit.boxUid));
         if(!text)return false;
         text->restore(edit.customAfter);break;
@@ -1272,6 +1277,11 @@ bool JPboxgroup::revertGraphEdit(JPGraphEdit &edit)
 			edit.paramBefore);
 		break;
     case JPGraphEdit::SetCustomState: {
+#ifdef NDI
+        if (auto *ndi = dynamic_cast<JPbox_ndi *>(findBoxForEdit(*list, edit.boxUid))) {
+            ndi->selectSource(edit.customBefore); break;
+        }
+#endif
         auto *text=dynamic_cast<JPbox_text *>(findBoxForEdit(*list,edit.boxUid));
         if(!text)return false;
         text->restore(edit.customBefore);break;

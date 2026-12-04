@@ -45,10 +45,35 @@ public:
 	void updateFBO();
 	void draw();
 	void clear();
+	void saveCustomState(ofXml &node) const override;
+	void loadCustomState(const ofXml &node) override;
+	void copyCustomStateFrom(const JPbox *source) override;
+	void refreshSources(bool force = false);
+	void selectSource(const string &name);
+	const string &selectedSource() const { return sourceName; }
+	const vector<string> &availableSources() const { return sources; }
+	void layoutInspector(float x, float y, float width);
+	void drawInspector(bool pointerAllowed);
+	bool clickInspector(float x, float y, int button);
+	bool keyInspector(int key);
+	bool sourceSelectorOpen() const { return choosingSource; }
+	void closeSourceSelector() { choosingSource = false; }
+	float inspectorHeight() const;
+	bool inspectorLayoutChanged() const { return laidOutHeight != inspectorHeight(); }
 	/*void setPos(float _x, float _y) {
 	JPdragobject::setPos(_x, _y);
 	//setfbohandler_nodepos();
 	}*/
 
 	//	char* pointer1 = "null";
+private:
+	string sourceName;
+	vector<string> sources, menuSources;
+	bool legacySelectionPending = false, choosingSource = false, hasFrame = false;
+	double nextDiscovery = 0, lastFrame = 0;
+	int menuCursor = 0, menuPage = 0;
+	float laidOutHeight = 0;
+	ofRectangle sourceButton, refreshButton, previousButton, nextButton, statusRect;
+	vector<ofRectangle> sourceRows;
+	void openSourceSelector();
 };

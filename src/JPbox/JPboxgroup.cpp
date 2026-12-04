@@ -3246,6 +3246,11 @@ void JPboxgroup::rebuildControllersIfLayoutStale()
 		setControllers();
 		return;
 	}
+#ifdef NDI
+    if (auto *ndi = dynamic_cast<JPbox_ndi *>(getInspectorBox())) {
+        if (ndi->inspectorLayoutChanged()) { setControllers(); return; }
+    }
+#endif
 	if (JPMediaInspectable *media = dynamic_cast<JPMediaInspectable *>(getInspectorBox()))
 	{
 		const bool playable = media->mediaPlayable() || !media->mediaReady();
@@ -3495,6 +3500,9 @@ void JPboxgroup::draw_paramswindow()
 
         if (auto *analog=dynamic_cast<JPbox_analogcolor *>(inspectorBox)) analog->drawInspector();
         if (auto *webrender=dynamic_cast<JPbox_webrender *>(inspectorBox)) webrender->drawInspector();
+#ifdef NDI
+        if (auto *ndi = dynamic_cast<JPbox_ndi *>(inspectorBox)) ndi->drawInspector(!suppressBodyPointer);
+#endif
         if (auto *text = dynamic_cast<JPbox_text *>(inspectorBox)) {
             text->drawEditor([this,text](const string &before,const string &after){
                 if(before==after)return;
@@ -5127,6 +5135,22 @@ void JPboxgroup::update_mousePressed(int mouseButton)
 	}
 
 	JPbox *inputInspectorBox = getInspectorBox();
+#ifdef NDI
+    if (auto *ndi = dynamic_cast<JPbox_ndi *>(inputInspectorBox)) {
+        if (inspectorBodyContains(ofGetMouseX(), ofGetMouseY())) {
+            const string before = ndi->selectedSource();
+            if (ndi->clickInspector(ofGetMouseX(), ofGetMouseY(), mouseButton)) {
+                if (before != ndi->selectedSource()) {
+                    JPGraphEdit edit; edit.kind = JPGraphEdit::SetCustomState; edit.boxUid = ndi->uid;
+                    edit.customBefore = before; edit.customAfter = ndi->selectedSource(); pushEdit(std::move(edit));
+                    markCueDraftDirty(cueSelectedIndex());
+                }
+                setControllers(); return;
+            }
+        } else ndi->closeSourceSelector();
+        if (ndi->inspectorLayoutChanged()) setControllers();
+    }
+#endif
     if(mouseButton==OF_MOUSE_BUTTON_LEFT && inspectorBodyContains(ofGetMouseX(),ofGetMouseY()))
         if(auto *analog=dynamic_cast<JPbox_analogcolor *>(inputInspectorBox))
             if(analog->clickInspector(ofGetMouseX(),ofGetMouseY())){markCueDraftDirty(cueSelectedIndex());setControllers();return;}
@@ -6469,6 +6493,13 @@ void JPboxgroup::setControllers(){
 	};
 	float layoutCursor = inspectorBodyViewport.y +
 		inspectorLayout.contentPadding - inspectorScrollY;
+#ifdef NDI
+    if (auto *ndi = dynamic_cast<JPbox_ndi *>(inspectorBox)) {
+        ndi->layoutInspector(inspectorBodyViewport.x + inspectorLayout.contentPadding, layoutCursor,
+            inspectorBodyViewport.width - 2 * inspectorLayout.contentPadding);
+        layoutCursor += ndi->inspectorHeight();
+    }
+#endif
     if(auto *analog=dynamic_cast<JPbox_analogcolor *>(inspectorBox)) {
         analog->layoutInspector(inspectorBodyViewport.x+inspectorLayout.contentPadding,layoutCursor,
             inspectorBodyViewport.width-2*inspectorLayout.contentPadding);
@@ -6560,6 +6591,9 @@ void JPboxgroup::setControllers(){
 	*/
 	auto *mediaBox = dynamic_cast<JPMediaInspectable *>(inspectorBox);
 	auto isMediaOwnedParameter = [&](const string &parameterName) {
+#ifdef NDI
+        if (inspectorBox->getTipo() == JPbox::NDIBOX && parameterName == "reciever") return true;
+#endif
         if(auto* particles=dynamic_cast<JPbox_kinectparticles*>(inspectorBox))return !particles->inspectorParameterVisible(parameterName);
         if(dynamic_cast<JPbox_analogcolor *>(inspectorBox)&&parameterName=="palette")return true;
 		if(dynamic_cast<JPbox_screen *>(inspectorBox) && parameterName=="capture window")return true;
@@ -7758,6 +7792,9 @@ vector<int> JPboxgroup::getBindableParameterOrder(JPbox *box) const
 	// them would be an invisible bind target that only fights the card. Media
 	// boxes only - the camera/NDI/Spout `strech` is an ordinary slider.
 	auto mediaOwned = [&](int k) {
+#ifdef NDI
+        if (box->getTipo() == JPbox::NDIBOX && box->parameters.getName(k) == "reciever") return true;
+#endif
 		if(dynamic_cast<JPbox_screen *>(box) && box->parameters.getName(k)=="capture window")return true;
 		if (!isMedia) return false;
 		const string &name = box->parameters.getName(k);
@@ -9541,6 +9578,10 @@ int JPboxgroup::getActiverenderNum() {
 
 bool JPboxgroup::wantsKeyCapture() const
 {
+#ifdef NDI
+    if (auto *ndi = dynamic_cast<JPbox_ndi *>(const_cast<JPboxgroup *>(this)->getInspectorBox()))
+        if (ndi->sourceSelectorOpen()) return true;
+#endif
 	// The paint panel is in here so DEL reaches paintKeyPressed and deletes a
 	// CEL. Without it the key falls through to ofApp and deletes the box.
 	return tabRenaming || mediaTimeFieldFocus != 0 || paintWantsKeyCapture();
@@ -9548,6 +9589,19 @@ bool JPboxgroup::wantsKeyCapture() const
 
 void JPboxgroup::keyPressed(int key)
 {
+#ifdef NDI
+    if (auto *ndi = dynamic_cast<JPbox_ndi *>(getInspectorBox())) {
+        const string before = ndi->selectedSource();
+        if (ndi->keyInspector(key)) {
+            if (before != ndi->selectedSource()) {
+                JPGraphEdit edit; edit.kind = JPGraphEdit::SetCustomState; edit.boxUid = ndi->uid;
+                edit.customBefore = before; edit.customAfter = ndi->selectedSource(); pushEdit(std::move(edit));
+                markCueDraftDirty(cueSelectedIndex());
+            }
+            setControllers(); return;
+        }
+    }
+#endif
 	if (mediaTimeFieldFocus != 0)
 	{
 		auto *target=dynamic_cast<JPMediaInspectable *>(getInspectorBox());

@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--binary', type=Path, default=ROOT / 'bin/Guipper')
     parser.add_argument('--peer', type=Path, required=True)
     parser.add_argument('--log-dir', type=Path, default=ROOT / 'dist/ndi-test')
+    parser.add_argument('--screenshot', type=Path)
     args = parser.parse_args()
     args.log_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='guipper-ndi-test-') as folder:
@@ -29,6 +30,9 @@ def main():
         env.update(GUIPPER_USER_ROOT=str(work / 'profile'),
                    GUIPPER_PERSISTENCE_TEST='ndi_loopback',
                    GUIPPER_NDI_TEST_SOURCE=source, GUIPPER_NDI_TEST_REPLY=reply)
+        if args.screenshot:
+            args.screenshot.parent.mkdir(parents=True, exist_ok=True)
+            env['GUIPPER_NDI_TEST_SHOT'] = str(args.screenshot.resolve())
         with (args.log_dir / 'peer.log').open('w') as peer_log, (args.log_dir / 'guipper.log').open('w') as app_log:
             peer = subprocess.Popen([str(args.peer.resolve()), source, reply],
                                     stdout=peer_log, stderr=subprocess.STDOUT)
