@@ -6,6 +6,7 @@
 #include "JPutils/jp_storage.h"
 #include "ofApp.h"
 #include "JPutils/jp_perf_gl.h"
+#include "JPutils/jp_shader_watch.h"
 #include "JPutils/jp_perf_benchmark.h"
 #ifdef TARGET_LINUX
 #include "ofGstUtils.h"
@@ -9616,6 +9617,7 @@ void ofApp::shutdownApp() {
     previewPreset.reset();
     importRetirement.flush();
 	// Stop the shared worker even when a preview or undo entry still owns it.
+	jp_shader_watch::shutdown();
 	jp_hand::shutdown();
 	JPbox_kinect2::shutdownSharedCapture();
 	JPbox_iphonelidar::shutdownSharedCapture();

@@ -1,3 +1,4 @@
+#include "../JPutils/jp_shader_watch.h"
 #include "../JPutils/jp_storage.h"
 #include "jp_shader_editor.h"
 #include "../JPutils/jp_editor_shortcut.h"
@@ -218,10 +219,8 @@ bool JPShaderEditor::saveCurrentTab()
 	if (!writeFileLines(tab.filePath, tab.lines)) return false;
 	tab.modified = false;
 
-	// The auto-reload system in JPboxgroup::update() detects the
-	// datemodified change and calls boxes[i]->reload() automatically.
-	// We update the datemodified timestamp on the target box so the
-	// next update cycle picks it up.
+	// External edits poll every 250 ms; a local save wakes the shared worker.
+	jp_shader_watch::notifySaved();
 
 	return true;
 }

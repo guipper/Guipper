@@ -396,6 +396,9 @@ public:
 	//
 	// Never serialized or copied from a draft: identifies this object lifetime.
 	const string instanceUid;
+    // Resolving an OF path canonicalizes on disk. Cache per object/path so the
+    // file observer's render-side publication never repeats that each frame.
+    const string &shaderWatchPath();
 	// Empty only between construction and the first mint/load. Unique across a
 	// whole composition, nested group children included - JPboxgroup owns that
 	// guarantee, see repairBoxUids.
@@ -411,6 +414,8 @@ public:
 	//SHOWCODE
 	bool showCode = false;
 protected:
+    string shaderWatchDirectory, shaderWatchAbsolutePath;
+    std::filesystem::path shaderWatchDataRoot;
 	// Stable feedback source. Rendering while sampling `fbo` itself is undefined
 	// in OpenGL, so shader-backed boxes snapshot the completed output before
 	// beginning the next pass and bind this separate texture instead.

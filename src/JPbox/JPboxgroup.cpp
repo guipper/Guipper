@@ -1,4 +1,5 @@
 #include "../JPutils/jp_perf.h"
+#include "../JPutils/jp_shader_watch.h"
 #include "../JPgui/jp_hand_panel.h"
 #include "../JPutils/jp_text_input.h"
 #include "jp_media_time.h"
@@ -4059,6 +4060,43 @@ void JPboxgroup::draw_conections()
 	}
 }
 void JPboxgroup::update(){
+    {
+    jp_perf::Scope profile("shader.watch.publish");
+    // One immutable observation per path serves every live instance. The
+    // worker never sees JPbox pointers, including objects retained by undo.
+    std::vector<JPbox*> watchedShaders;
+    std::vector<jp_shader_watch::Subscription> shaderSubscriptions;
+    // Preserve the existing automatic-reload scope: top-level shader boxes.
+    // Nested graph scheduling/drawing is indexed independently of this watcher.
+    for (auto* node : boxes) {
+        if (!node) continue;
+        if (node->getTipo() == JPbox::SHADERBOX && !node->dir.empty()) {
+            watchedShaders.push_back(node);
+            shaderSubscriptions.push_back({node->instanceUid, node->shaderWatchPath()});
+        }
+    }
+    auto& shaderWatcher = jp_shader_watch::shared();
+    const auto shaderWatchGeneration = shaderWatcher.subscribe(shaderSubscriptions);
+    if (!jp_constants::systemDialog_open) {
+        const auto observations = shaderWatcher.snapshot(shaderWatchGeneration);
+        bool refreshed = false;
+        for (size_t i = 0; i < watchedShaders.size(); ++i) {
+            auto* shader = watchedShaders[i];
+            const auto found = observations.consumers.find(shader->instanceUid);
+            if (found == observations.consumers.end() ||
+                found->second.path != shaderSubscriptions[i].path || !found->second.stamp.exists ||
+                found->second.stamp.modified == shader->datemodified) continue;
+            shader->datemodified = found->second.stamp.modified;
+            // reload validates a candidate before replacing the current
+            // program, parameters and connections. Failed edits keep playing.
+            jp_perf::Scope reloadProfile("shader.reload");
+            shader->reload();
+            refreshed = true;
+        }
+        if (refreshed) setControllers();
+    }
+    }
+
     // A disabled ancestor does not update its children; release screen sessions
     // here as well, so hiding a group never leaves its monitor capture running.
     std::function<void(JPbox *,bool)> stopHiddenScreens = [&](JPbox *node,bool enabled) {
@@ -4282,43 +4320,7 @@ void JPboxgroup::update(){
 			}
 			JPdragobject::clearMouseOverride();
 		}
-		// PARA QUE RECARGUE EL SHADER AUTOMATICAMENTE PAP�.
-		if (!jp_constants::systemDialog_open && boxes[i]->getTipo() == boxes[i]->SHADERBOX){
-			if (ofFile(boxes[i]->dir).exists()){
-				auto lasttimemodified = std::filesystem::last_write_time(ofToDataPath(boxes[i]->dir));
-				if (lasttimemodified != boxes[i]->datemodified){
-					//	cout << "RELOAD SHADER " << endl;
-					// cout << "-------------------------------------" << endl;
-					boxes[i]->datemodified = lasttimemodified;
 
-					// UF ESTO ESTA ATADO CON ALAMBRE MUY FUERTE. ACA HAY UN BUG QUE LO QUE HACE ES QUE NO RECARGUE BIEN EL SHADER.
-					// BASICAMENTE LO QUE SUCEDE ES QUE CUANDO VOLVES A CARGAR Y GUARDAR A VECES NO LEVANTA LOS PARAMETROS
-					// ENTONCES LE DIGO QUE LO REINICIE HASTA QUE LA CANTIDAD DE PARAMETROS SEA COMO LA CORRECTA DIGAMOS.
-					// OSEA TECNICAMENTE EXISTE LA POSIBILIDAD 0.00000000000000000001% DE QUE NUNCA CARGUE BIEN Y ENTRE EN UN LOOP INFINITO DE MUERTE Y DESTRUCCION.
-					// OSEA AHORA AL MENOS CARGA BIEN SIEMPRE. LO QUE NO PUEDO HACER ES QUE ME VUELVA A CARGAR LOS VALORES QUE TENIA CON LOS RENDER QUE TENIA.
-
-					// cout << "Parameter a size :" << boxes[i]->parameters.getSize() << endl;
-					JPbox *aux;
-
-					boxes[i]->reload();
-					cout << "RElOAD SHADER" << endl;
-					// cout << "Parameter d size :" << boxes[i]->parameters.getSize() << endl;
-
-					// boxes[i]->reloadShaderonly();
-					// Este contador de uniforms hace que no crashee nada.
-					int counter = 0;
-					/*for (int j = 0; j < boxes[i]->parameters.getSize(); j++) {
-						counter++;
-					}*/
-					// cout << "CONTADOR DE UNIFORMS " << counter << endl;
-
-					if (openguinumber == i){
-						setControllers();
-					}
-					cout << "-------------------------------------" << endl;
-				}
-			}
-		}
 	}
 	if (profilingEnabled)
 	{

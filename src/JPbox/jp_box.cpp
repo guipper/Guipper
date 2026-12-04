@@ -81,6 +81,17 @@ JPbox::JPbox() : instanceUid(jp_boxuid::mint())
 	fbohandlergroup.setOwnerFbo(&fbo);
 }
 JPbox::~JPbox() {}
+const string &JPbox::shaderWatchPath()
+{
+    const auto &root = jp::AppPaths::current().data;
+    if (shaderWatchAbsolutePath.empty() || shaderWatchDirectory != dir || shaderWatchDataRoot != root) {
+        shaderWatchDirectory = dir;
+        shaderWatchDataRoot = root;
+        shaderWatchAbsolutePath = std::filesystem::path(ofToDataPath(dir, true)).lexically_normal().string();
+    }
+    return shaderWatchAbsolutePath;
+}
+
 void JPbox::saveCustomState(ofXml &boxNode) const {}
 void JPbox::loadCustomState(const ofXml &boxNode) {}
 void JPbox::copyCustomStateFrom(const JPbox *source) {}
@@ -88,6 +99,7 @@ void JPbox::reloadShaderonly() {}
 void JPbox::reload() {}
 void JPbox::setup(ofTrueTypeFont &_font)
 {
+    shaderWatchAbsolutePath.clear();
 	isactiverender = false;
 	padding_top = 30;
 	padding_leftright = 15;
@@ -129,6 +141,7 @@ void JPbox::setup(ofTrueTypeFont &_font)
 }
 void JPbox::setup(string _directory, string _name)
 {
+    shaderWatchAbsolutePath.clear();
 	isactiverender = false;
 	padding_top = 30;
 	padding_leftright = 15;
