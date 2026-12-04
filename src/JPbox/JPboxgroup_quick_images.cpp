@@ -452,7 +452,7 @@ void JPboxgroup::applyTransitionQuality()
     if(running && mixer.state().capture()) {
         // The latest outgoing image is already in the snapshot; release only
         // its graph. Incoming keeps rendering, including media at native size.
-        outgoingScene.reset();
+        retireRenderScene(outgoingScene);
         if(!sessionFadeActive && transition.getFirstInput()!=nullptr)
             transition.freezeOutgoing();
     }
@@ -526,6 +526,6 @@ void JPboxgroup::updateSessionFade()
     if (t >= 1.f && appliedTransitionScale >= 1.f) {
         sessionFadeActive = false; sessionFadeStarted = false;
         sessionFadeSnapshot.clear(); sessionFadeOutput.clear();
-        clearParameterMorph(); outgoingScene.reset();
+        clearParameterMorph(); retireRenderScene(outgoingScene);
     }
 }

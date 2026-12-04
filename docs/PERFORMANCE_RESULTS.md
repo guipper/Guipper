@@ -25,3 +25,7 @@ La primera repetición optimizada de 100 cajas tuvo p99 de 39,30 ms; las siguien
 - La prueba transition_catalog quedó sin aprobar por falta del runtime NDI. Windows/macOS y validación física de NDI siguen pendientes.
 
 Los informes, logs, hashes y notas completas están respaldados localmente en `backups/performance-2026-12-04` dentro del workspace de ChatGPT. El protocolo y las limitaciones de preparación cooperativa están en [PERFORMANCE.md](PERFORMANCE.md).
+
+## Corrección posterior de Aplicar CUE
+
+Las mediciones anteriores corresponden a la versión previa a esta corrección. Aplicar prepara la escena saliente y el siguiente borrador progresivamente, sin recompilar shaders. La regresión corta `cue_media` pasó: cancelación antes del commit, publicación de parámetros, grupos anidados sin XML y shaders multipaso sin archivos de origen. No se repitió la medición prolongada; la comprobación interactiva queda a cargo del usuario.

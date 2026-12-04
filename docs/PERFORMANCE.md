@@ -79,8 +79,14 @@ inmediatamente el borrador del render y las referencias del inspector; las
 fuentes que implementan desactivación liberan su participación en captura en
 ese momento. Los demás recursos se cierran al procesar la liberación diferida
 en el hilo de render. Cambiar de escena invalida la preparación anterior.
-Aplicar y las reconstrucciones internas conservan su comportamiento síncrono;
-Aplicar todavía puede asignar una copia de la escena saliente para la transición.
+Aplicar prepara también por etapas la escena saliente, reutilizando programas
+ya enlazados y sin recargar los XML de grupos. Mientras muestra **Preparando
+cambio**, la salida continúa y se puede cancelar cerrando CUE. El cambio de
+parámetros se publica al terminar; el siguiente borrador se prepara por etapas.
+La escena saliente se libera progresivamente al terminar la transición. El
+commit de parámetros/custom state y las reconstrucciones internas tras ediciones
+estructurales todavía tienen un costo síncrono; una llamada individual del
+driver puede superar el presupuesto cooperativo.
 
 IMPORT muestra su último catálogo y lo actualiza en un worker. Las solicitudes
 se agrupan; resultados de generaciones anteriores se descartan. Conserva

@@ -395,7 +395,7 @@ void JPboxgroup::scheduleTopLevelRenders()
 JPboxgroup::JPboxgroup() {}
 JPboxgroup::~JPboxgroup()
 {
-	outgoingScene.reset();
+	retireRenderScene(outgoingScene);
 	clearCue();
     cueRetirement.flush();
 }
@@ -920,7 +920,7 @@ void JPboxgroup::drawCuePreview()
         ofNoFill(); ofSetLineWidth(2); ofSetColor(COL_ACCENT_GOLD, 230);
         ofDrawRectRounded(cuePanelX, cuePanelY, cuePanelW, cuePanelH, 6);
         ofFill();
-        jp_constants::p_font.drawString(isCuePreparing() ? "Preparando CUE" : "CUE no disponible",
+        jp_constants::p_font.drawString(isCuePreparing() ? (cueBuildForApply ? "Preparando cambio" : "Preparando CUE") : "CUE no disponible",
             cuePanelX + 12, cuePanelY + 21);
         const float closeX = cuePanelX + cuePanelW - 30;
         ofDrawLine(closeX + 4, cuePanelY + 10, closeX + 14, cuePanelY + 20);
@@ -8110,7 +8110,7 @@ void JPboxgroup::clear()
     ++sessionRequestTicket; requestedSessionPath.clear(); pendingSession.reset(); sessionCompletion={};
     appliedTransitionScale = 1.f;
 	clearParameterMorph();
-	outgoingScene.reset();
+	retireRenderScene(outgoingScene);
 	sessionFadeMixer.setLerpValue(1.f);
 	sessionFadeActive = false;
 	sessionFadeStarted = false;
@@ -8308,6 +8308,10 @@ bool JPboxgroup::deleteBoxAtIndex(int index, JPGraphDetachedBox *detachedOut)
 	if (detachedOut != nullptr)
 	{
 		*detachedOut = detached;
+	}
+	else if (cueApplyingCommit)
+	{
+		cueRetirement.retire(static_cast<JPbox *>(detached.box));
 	}
 	else
 	{

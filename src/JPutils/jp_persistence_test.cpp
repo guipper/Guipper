@@ -2273,8 +2273,18 @@ namespace
         return !boxes.isCuePreparing() && boxes.getCuePreviewBox() != nullptr;
     }
 
+    bool finishCueWork(JPboxgroup &boxes) {
+        for (int step=0;step<10000 && boxes.isCuePreparing();++step) {
+            boxes.advanceCueWork();
+            if (boxes.isCuePreparing()) ofSleepMillis(1);
+        }
+        return !boxes.isCuePreparing() && boxes.getCuePreviewBox()!=nullptr;
+    }
+
     bool checkCueMedia(ofApp& app) {
         bool passed=true;
+        const auto previousTransitions=TransitionSR::preferences();
+        TransitionSR::preferences().quality=jp_transition::Quality::Full;
         auto check=[&](bool ok,const char* label){if(!ok)ofLogError("cue-media")<<label;passed=ok&&passed;};
         app.clearFieldFocus();app.pantallaActiva=app.NODOS;app.boxes.clear();
         const auto folder=ofToDataPath("uishots/cue-media/",true);
@@ -2333,7 +2343,16 @@ namespace
             app.boxes.clearCue();
             check(near(live->parameters.getFloatValue(5),1.f),"cancel leaves live parameters unchanged");
             startCueAndWait(app.boxes,0);check(setZoom(),"edit image zoom through inspector");
-            check(app.boxes.applyCue(),"apply image cue");app.boxes.update();
+            check(app.boxes.applyCue(),"request image cue apply");
+            check(app.boxes.isCuePreparing() && !app.boxes.getInspectorBox() &&
+                !app.boxes.requestCueApply() && near(live->parameters.getFloatValue(5),1.f),
+                "apply prepares without publishing edits or accepting a duplicate request");
+            app.boxes.clearCue(); app.boxes.advanceCueWork();
+            check(near(live->parameters.getFloatValue(5),1.f) && !app.boxes.hasCue(),
+                "cancel pending apply leaves live values unchanged");
+            check(startCueAndWait(app.boxes,0) && setZoom(),"stage image after cancelled apply");
+            check(app.boxes.applyCue() && finishCueWork(app.boxes),"apply finishes and rebuilds CUE progressively");
+            app.boxes.update();
             ofLogNotice("cue-media")<<"applied zoom="<<live->parameters.getFloatValue(5)<<" edgeRed="<<redAt(live,0.1f)<<" render="<<live->shouldRenderThisFrame();
             check(near(live->parameters.getFloatValue(5),0.5f)&&!redAt(live,0.1f),"apply transfers image zoom to live pixels");
         }
@@ -2385,6 +2404,18 @@ namespace
         check(innerDraft && innerDraft != group && !innerDraft->boxes.empty() &&
             innerDraft->boxes[0]->name == "unsaved-image-child",
             "nested descendants clone current memory with independent ownership");
+        if (innerDraft && !innerDraft->boxes.empty()) {
+            check(app.boxes.navigateToChildPreset(0) && app.boxes.navigateToChildPreset(0),
+                "enter nested image for apply");
+            app.boxes.groupInspectorIndex=0; app.boxes.setControllers();
+            check(setZoom(),"stage nested image zoom");
+            app.boxes.navigateToBreadcrumbLevel(0);
+            app.boxes.selectOpenBoxByIndex(0);
+            check(app.boxes.applyCue() && finishCueWork(app.boxes),
+                "apply clones unsaved nested outgoing scene without XML reload");
+            check(near(group->boxes[0]->parameters.getFloatValue(5),.5f),
+                "apply publishes nested staged parameters");
+        }
         app.boxes.clearCue();
         check(app.boxes.cueRetiredNodeCount() >= 3,"nested retirement detaches every descendant");
         for (int step=0;step<1000 && app.boxes.cueRetiredNodeCount();++step) app.boxes.advanceCueWork();
@@ -2450,10 +2481,22 @@ namespace
                 for(int step=0;step<1000 && app.boxes.cueRetiredNodeCount();++step)app.boxes.advanceCueWork();
                 shader->update();
                 check(shader->shader.isLoaded() && std::abs(int(redValue(shader))-51)<=3,"retiring CUE preserves live linked programs");
+                check(startCueAndWait(app.boxes,0),"reopen multipass for apply");
+                auto *applied=app.boxes.getInspectorBox();
+                if (applied && parameter>=0) {
+                    const auto order=app.boxes.getBindableParameterOrder(applied);
+                    const auto it=std::find(order.begin(),order.end(),parameter);
+                    check(it!=order.end() && app.boxes.setOpenBoxParameterAtIndex(int(it-order.begin()),.6f),
+                        "stage multipass amount for apply");
+                    check(app.boxes.applyCue() && finishCueWork(app.boxes),"apply reuses linked multipass without shader files");
+                    app.boxes.update();
+                    check(std::abs(int(redValue(shader))-153)<=3,"applied multipass pixels reach live output");
+                }
             }
         } else check(false,"create multipass fixture");
         app.boxes.clear();
         for(int step=0;step<1000 && app.boxes.cueRetiredNodeCount();++step)app.boxes.advanceCueWork();
+        TransitionSR::preferences()=previousTransitions;
         ofLogNotice("cue-media")<<"passed="<<passed;return passed;
     }
 
@@ -3796,7 +3839,7 @@ while True:
 				// moment the cue lands.
 				draft->audioDrivesSpeed = true;
 				app.boxes.setOpenBoxParameterAtIndex(0, 0.5f);
-				if (app.boxes.applyCue())
+				if (app.boxes.applyCue() && finishCueWork(app.boxes))
 				{
 					const bool applied = real->randomLocked && real->rangeEnabled &&
 						near(real->min, 0.25f) && near(real->max, 0.75f) &&

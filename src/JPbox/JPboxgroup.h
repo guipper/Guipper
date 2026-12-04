@@ -878,7 +878,6 @@ private:
 	bool rebuildCueAfterGraphChange();
 	void rewireCueDraftGraph();
 	void updateCueDraftGraph();
-	void updateRealBoxesForCueApply();
 	void copyParametersByNameOrIndex(JPParameterGroup &destination, JPParameterGroup &source);
 	void setupGalleryDurationSlider();
 	void drawGalleryDurationSlider();
@@ -1246,7 +1245,9 @@ private:
     };
     std::unique_ptr<RetainedScene> outgoingScene;
     void renderOutgoingScene();
-    std::unique_ptr<RetainedScene> cloneRenderScene();
+    void retireRenderScene(std::unique_ptr<RetainedScene> &scene);
+    bool commitCueDraftToSource(std::unique_ptr<RetainedScene> scene);
+    std::unique_ptr<RetainedScene> cuePreparedOutgoing;
     void applyTransitionQuality();
     float appliedTransitionScale = 1.f;
     bool restoringTransitionScale = false;
@@ -1744,6 +1745,8 @@ private:
     string cueBuildError;
     std::chrono::steady_clock::time_point cueBuildStarted;
     jp_box_retirement::Queue cueRetirement;
+    bool cueBuildForApply = false;
+    bool snapshotCueBuildSources(const vector<JPbox *> &target);
     bool startCuePreparation(int sourceIndex);
     bool cuePreparationSourcesMatch() const;
     JPbox *cloneCueNode(JPbox *source, bool includeChildren, bool preserveSourceType = false);
@@ -1762,7 +1765,6 @@ private:
 	bool pendingCueApply = false;
 	bool pendingCueRebuild = false;
 	bool cueApplyingCommit = false;
-	ofFbo cueApplySnapshotFbo;
 	ofVec2f cuePanelDragStartMouse;
 	ofVec2f cuePanelDragStartPos;
 	ofVec2f cuePanelResizeStartSize;
