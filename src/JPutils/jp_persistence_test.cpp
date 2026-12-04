@@ -2505,6 +2505,79 @@ namespace
 bool jp_persistence_test::run(ofApp &app)
 {
 	const char *testMode = std::getenv("GUIPPER_PERSISTENCE_TEST");
+#ifdef NDI
+    if (testMode && string(testMode) == "ndi_loopback") {
+        const char *source = std::getenv("GUIPPER_NDI_TEST_SOURCE");
+        const char *reply = std::getenv("GUIPPER_NDI_TEST_REPLY");
+        if (!source || !reply) return false;
+        jp_constants::renderWidth = 640; jp_constants::renderHeight = 360;
+        app.ndiSender.SetReadback(); app.ndiSender.SetAsync();
+        if (!app.ndiSender.CreateSender(source, 640, 360)) return false;
+        JPbox_ndi receiver;
+        receiver.setup("ndiReceiver", "NDI smoke test");
+        receiver.setonoff(true);
+        ofFbo pattern;
+        int frames = 0, goodColors = 0, dark = 0, light = 0, resizedFrames = 0;
+        int64_t previousTimestamp = 0;
+        bool selected = false;
+        const double start = ofGetElapsedTimef();
+        double connectedAt = 0;
+        while (ofGetElapsedTimef() - start < 15) {
+            if (!selected) {
+                receiver.ndiReceiver.FindSenders();
+                const int count = receiver.ndiReceiver.GetSenderCount();
+                for (int i = 0; i < count; ++i) {
+                    const string name = receiver.ndiReceiver.GetSenderName(i);
+                    if (name.find("(" + string(reply) + ")") == string::npos) continue;
+                    receiver.ndiReceiver.SetSenderName(name);
+                    receiver.activesender = i;
+                    receiver.parameters.setFloatValue((i + .25f) / count, 5);
+                    selected = true;
+                    break;
+                }
+            }
+            const double elapsed = connectedAt > 0 ? ofGetElapsedTimef() - connectedAt : 0;
+            const int width = elapsed >= 2 ? 320 : 640;
+            const int height = width * 9 / 16;
+            if (!pattern.isAllocated() || pattern.getWidth() != width) pattern.allocate(width, height, GL_RGBA);
+            pattern.begin();
+            ofPushStyle(); ofSetRectMode(OF_RECTMODE_CORNER); ofDisableAlphaBlending();
+            ofClear(0, 0, 0, 255);
+            ofSetColor(ofColor::red); ofDrawRectangle(0, 0, width / 2, height / 2);
+            ofSetColor(ofColor::green); ofDrawRectangle(width / 2, 0, width / 2, height / 2);
+            ofSetColor(ofColor::blue); ofDrawRectangle(0, height / 2, width / 2, height / 2);
+            ofSetColor(int(ofGetElapsedTimef() * 4) % 2 ? 255 : 0);
+            ofDrawRectangle(width / 2, height / 2, width / 2, height / 2);
+            ofPopStyle(); pattern.end();
+            app.sendNDIOutput(pattern);
+            if (selected) {
+                receiver.setRenderThisFrame(true);
+                receiver.update();
+                const auto timestamp = receiver.ndiReceiver.GetVideoTimestamp();
+                if (timestamp > 0 && timestamp != previousTimestamp && receiver.myTexture.getWidth() == 640) {
+                    previousTimestamp = timestamp;
+                    if (connectedAt == 0) connectedAt = ofGetElapsedTimef();
+                    ++frames;
+                    ofPixels pixels; receiver.fbo.readToPixels(pixels);
+                    const auto a = pixels.getColor(160, 90), b = pixels.getColor(480, 90);
+                    const auto c = pixels.getColor(160, 270), d = pixels.getColor(480, 270);
+                    if (a.r > 200 && a.g < 50 && a.b < 50 && b.g > 200 && b.r < 50 && b.b < 50 &&
+                        c.b > 200 && c.r < 50 && c.g < 50) ++goodColors;
+                    if (d.r < 50 && d.g < 50 && d.b < 50) ++dark;
+                    if (d.r > 200 && d.g > 200 && d.b > 200) ++light;
+                    if (width == 320) ++resizedFrames;
+                }
+            }
+            if (elapsed >= 4) break;
+            ofSleepMillis(16);
+        }
+        receiver.clear(); app.ndiSender.ReleaseSender();
+        const bool passed = frames >= 30 && goodColors >= frames - 3 && dark > 3 && light > 3 && resizedFrames > 10;
+        ofLogNotice("ndi-test") << "frames=" << frames << " colors=" << goodColors << " dark=" << dark
+            << " light=" << light << " resized=" << resizedFrames << " passed=" << passed;
+        return passed;
+    }
+#endif
     if (testMode && string(testMode) == "viewport") {
         bool passed = true;
         auto check = [&](bool ok, const char *label) {

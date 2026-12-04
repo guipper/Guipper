@@ -285,6 +285,8 @@ void ofApp::setup() {
 
 	//.----------------------------------------------------------------/
 
+	// Both NDI and Spout need the name before their sender is created.
+	strcpy(sendername, "Guipper");
 #ifdef NDI
 	// INIT NDI :
 	//  Optionally set fbo readback using OpenGL pixel buffers
@@ -303,7 +305,6 @@ void ofApp::setup() {
 	ofBackground(COL_BG_DARK);
 	ofEnableNormalizedTexCoords(); // explicitly normalize tex coords for ofBox
 
-	strcpy(sendername, "Guipper"); // Set the sender name
 	ofSetWindowTitle(sendername); // show it on the title bar
 
 // ====== SPOUT =====
