@@ -1259,7 +1259,7 @@ namespace
             {"user_visible",true},{"needs_parameters",false},{"group_path",""}};
         jp::atomicWrite(file,ofJson({{"format",1},{"entries",ofJson::array({entry})}}).dump());
         setenv("GUIPPER_CURATED_LIST",file.c_str(),1);unsetenv("GUIPPER_USER_LIST");
-        app.scanShaders();
+        app.scanShaders(true);
         auto count=[&](){int n=0;for(const auto& f:app.shaderFolders)if(!f.isFavorites)n+=f.shaders.size();return n;};
         check(count()>400,"full recursive library");
         app.shaderFolderTab="catalog:generative";
@@ -1286,9 +1286,9 @@ namespace
         app.shaderSearchText="does-not-exist";check(filteredCount()==0,"search intersects review filter");
         app.shaderSearchText.clear();app.shaderReviewFilter=0;
 
-        unsetenv("GUIPPER_CURATED_LIST");setenv("GUIPPER_USER_LIST",file.c_str(),1);app.scanShaders();
+        unsetenv("GUIPPER_CURATED_LIST");setenv("GUIPPER_USER_LIST",file.c_str(),1);app.scanShaders(true);
         check(count()==0,"excluded shaders do not leak into user library");
-        setenv("GUIPPER_CURATED_LIST",file.c_str(),1);app.scanShaders();
+        setenv("GUIPPER_CURATED_LIST",file.c_str(),1);app.scanShaders(true);
         check(app.saveShaderReview(path,{{"user_visible",true},{"name",{{"en","A renamed shader"}}}}),"shared rename");
         check(!app.assignShaderGroup(path,(dir/"missing.xml").string()),"invalid group rejected");
         // Save two real nodes as a group recipe, then preview without touching the graph.
@@ -1319,7 +1319,7 @@ namespace
         app.pressPreviewInspector(saveLayout.saveDefault.getCenter().x,saveLayout.saveDefault.getCenter().y);
         const auto sharedDefaults=ofJson::parse(jp::readBytes(file))["entries"][0]["preview_defaults"];
         check(sharedDefaults["r"]==app.previewRdmValues[0],"curator preview saved into shared catalog");
-        unsetenv("GUIPPER_CURATED_LIST");app.scanShaders();
+        unsetenv("GUIPPER_CURATED_LIST");app.scanShaders(true);
         check(count()==1,"user library contains exactly chosen item");
         for(const auto& f:app.shaderFolders)for(const auto& e:f.shaders)check(e.displayName(false)=="A renamed shader","shared display name available to user");
         ofSetWindowShape(1440,840);app.pantallaActiva=app.SHADER_INDEX;app.registerSurfaces();
@@ -1335,6 +1335,12 @@ namespace
         app.pressPreviewInspector(inspector.reset.getCenter().x,inspector.reset.getCenter().y);
         for(float value:app.previewRdmValues)check(near(value,.23f),"user reset restores curator defaults");
         check(ofJson::parse(jp::readBytes(file))["entries"][0]["preview_defaults"]==sharedDefaults,"user reset cannot overwrite defaults");
+        const auto retainedProgram=app.previewShader.getProgram();
+        for(auto& value:app.previewRdmValues)value=.61f;
+        app.scanShaders(true);
+        check(app.previewShader.getProgram()==retainedProgram,"unchanged catalog retains the linked preview program");
+        for(float value:app.previewRdmValues)check(near(value,.61f),"catalog refresh preserves current preview edits");
+        for(float value:app.previewDefaultValues)check(near(value,.23f),"catalog refresh preserves published reset defaults");
         unsetenv("GUIPPER_USER_LIST");app.previewPreset.reset();std::filesystem::remove_all(dir);
         ofLogNotice("curation")<<"passed="<<passed;return passed;
     }
@@ -1352,7 +1358,7 @@ namespace
         app.reviewConfig={dir/"shared",dir/"nico",file,"Nico"};jp_review::open(app.reviewConfig);
         jp_review::Config peer{dir/"shared",dir/"pupper",dir/"peer.json","JPupper"};jp_review::open(peer);
         app.reviewInitialized=true;app.reviewEnabled=true;app.reviewSnapshot=jp_review::synchronize(app.reviewConfig);
-        setenv("GUIPPER_CURATED_LIST",file.c_str(),1);unsetenv("GUIPPER_USER_LIST");app.scanShaders();
+        setenv("GUIPPER_CURATED_LIST",file.c_str(),1);unsetenv("GUIPPER_USER_LIST");app.scanShaders(true);
         for(int f=0;f<int(app.shaderFolders.size());++f)if(!app.shaderFolders[f].isFavorites)for(int i=0;i<int(app.shaderFolders[f].shaders.size());++i)if(app.shaderFolders[f].shaders[i].path==path)app.selectShaderForPreview(f,i);
         check(app.previewShaderLoaded,"preview loaded");
         auto settle=[&]{app.reviewForceRefresh=true;for(int i=0;i<500;++i){app.updateReview();if(!app.reviewTask.valid() && !app.reviewPendingApply && !app.reviewForceRefresh)return;ofSleepMillis(10);}check(false,"worker completed");};
@@ -1583,10 +1589,20 @@ namespace
         // 1. Cross-OS path normalization and portable path serialization
         check(jp_normalizePath("data/groups/group_1.xml") == "groups/group_1.xml", "normalize data/groups/");
         check(jp_normalizePath("bin/data/shaders/generative/solidcolor.frag") == "shaders/generative/solidcolor.frag", "normalize bin/data/");
-        check(jp_normalizePath("/home/nico/.local/share/guipper/shaders/generative/solidcolor.frag") == "shaders/generative/solidcolor.frag", "normalize linux xdg path");
-        check(jp_normalizePath("/home/nico/.local/share/guipper/data/groups/group_1.xml") == "groups/group_1.xml", "normalize linux xdg data path");
+        // Foreign-path fallback deliberately applies only to absent files.
+        // Nico's actual profile may contain solidcolor.frag on this machine.
+        const auto foreignHome="/home/"+root.filename().string();
+        const auto foreignShader=foreignHome+"/.local/share/guipper/shaders/generative/solidcolor.frag";
+        check(!std::filesystem::exists(foreignShader),"foreign path fixture is absent");
+        check(jp_normalizePath(foreignShader) == "shaders/generative/solidcolor.frag", "normalize linux xdg path");
+        check(jp_normalizePath(foreignHome+"/.local/share/guipper/data/groups/group_1.xml") == "groups/group_1.xml", "normalize linux xdg data path");
         check(jp_normalizePath("C:\\Users\\test\\AppData\\Local\\Guipper\\data\\groups\\group_1.xml") == "groups/group_1.xml", "normalize windows localappdata path");
         check(jp_normalizePath("/Users/test/Library/Application Support/Guipper/data/savefiles/demo.xml") == "savefiles/demo.xml", "normalize macos path");
+        const auto normalizeFavorite=app.shaderCatalogRequest().normalizePath;
+        check(normalizeFavorite("data/shaders/generative/solidcolor.frag")=="shaders/generative/solidcolor.frag","worker normalizes data prefix");
+        check(normalizeFavorite("bin/data/shaders/generative/solidcolor.frag")=="shaders/generative/solidcolor.frag","worker normalizes bin/data prefix");
+        check(normalizeFavorite(foreignShader)=="shaders/generative/solidcolor.frag","worker normalizes foreign Linux favorites");
+        check(normalizeFavorite("C:\\Users\\test\\AppData\\Local\\Guipper\\data\\groups\\group_1.xml")=="groups/group_1.xml","worker normalizes Windows favorites");
         check(jp_portablePath((dataDir / "groups/group_1.xml").string()) == "groups/group_1.xml", "portable path strips paths.data");
         check(jp_portablePath((bundleDir / "shaders/generative/solidcolor.frag").string()) == "shaders/generative/solidcolor.frag", "portable path strips paths.bundle");
 
@@ -1620,7 +1636,7 @@ namespace
         // 3. Preset indexing in IMPORT
         unsetenv("GUIPPER_CURATED_LIST");
         unsetenv("GUIPPER_USER_LIST");
-        app.scanShaders();
+        app.scanShaders(true);
         int presetsFolderIdx = -1;
         int groupedEntryIdx = -1;
         int solidFolderIdx = -1;

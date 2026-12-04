@@ -148,23 +148,7 @@ constexpr int PREVIEW_MAX_WIDTH = 512;
 constexpr int PREVIEW_MAX_HEIGHT = 288;
 constexpr float PREVIEW_FRAME_INTERVAL = 1.0f / 30.0f;
 
-// `absolutePath` is already resolved: ofToDataPath costs ~50 us a call, which
-// over 392 shaders was 20 ms on its own.
-bool shaderHasMain(const string &absolutePath)
-{
-	// Read with a bare ifstream rather than ofBufferFromFile: that builds an
-	// ofFile (which carries a std::fstream) plus an ofBuffer, and then getText()
-	// copies the whole thing again.
-	std::ifstream stream(absolutePath, std::ios::binary);
-	if (!stream) return false;
-	std::stringstream buffer;
-	buffer << stream.rdbuf();
-	const string source = buffer.str();
-	// Shader files use the GLSL entry-point spelling directly. Avoid the
-	// regex-based filter here: it can reject valid standalone shaders when
-	// their source contains preprocessing directives before main().
-	return source.find("void main") != string::npos;
-}
+
 
 using ProfileClock = std::chrono::steady_clock;
 float elapsedProfileMs(ProfileClock::time_point start)
@@ -593,8 +577,9 @@ void ofApp::registerSurfaces()
 // EDITOR and is therefore closed as far as the surface stack is concerned.
 void ofApp::enterScreen(int screen)
 {
-    jp_perf::Scope event(screen==SHADER_INDEX ? "event.import.open" : pantallaActiva==SHADER_INDEX ? "event.import.close" : nullptr);
+	jp_perf::Scope event(screen==SHADER_INDEX ? "event.import.open" : pantallaActiva==SHADER_INDEX ? "event.import.close" : nullptr);
 	const bool changed = pantallaActiva != screen;
+    if(changed&&previewPreset)previewPreset->setCaptureActive(screen==SHADER_INDEX);
     if (screen != SHADER_INDEX) {
         shaderNameFocused = false;
         shaderScrollbarDragging = false;
@@ -626,8 +611,7 @@ void ofApp::enterScreen(int screen)
 		shaderSearchFocused = false;
 		shaderSearchCursor = ofClamp(shaderSearchCursor, 0,
 			(int)shaderSearchText.size());
-		if (shaderFolders.empty() || std::getenv("GUIPPER_CURATED_LIST") || shaderUserLibrary || std::getenv("GUIPPER_USER_LIST")) scanShaders();
-		else refreshSavedPresetsFolder();
+		scanShaders();
 		break;
 	case EDITOR:
 		shaderEditor.setVisible(true);
@@ -644,6 +628,7 @@ void ofApp::update() {
     jp_perf_benchmark::update(*this);
     jp_hand::beginFrame();
     jp_hand_ui::beginFrame();
+    updateShaderCatalog();
     if (kinectTest.active) updateKinectTest(*this);
     if(!boxes.loadWarnings.empty()){
         jp::Toast notice;notice.id="load-missing-boxes";notice.state=jp::ToastState::Warning;
@@ -656,17 +641,7 @@ void ofApp::update() {
     // shader vuelve aca porque necesita el contexto GL vivo.
     jseSync.update();
     if (jseSync.takeRescan()) {
-        const string keepSelection = getSelectedShaderPath();
         scanShaders();
-        rebuildShaderFolderOrder();
-        if (!keepSelection.empty()) {
-            for (int folder = 0; folder < (int)shaderFolders.size(); ++folder)
-                for (int shader = 0; shader < (int)shaderFolders[folder].shaders.size(); ++shader)
-                    if (shaderFolders[folder].shaders[shader].path == keepSelection) {
-                        selectedShaderFolder = folder;
-                        selectedShaderIndex = shader;
-                    }
-        }
     }
     if (jseSync.status() == jp_shadereditor::Sync::Status::Failed && jseLastSummary != "failed") {
         jseLastSummary = "failed";
@@ -5335,40 +5310,6 @@ void ofApp::autoTap() {
 		jp_constants::setBpm((float)bpmVal);
 	}
 }
-// Lists the .frag files of one directory, in the order ofDirectory used to
-// produce (SORT_NATURAL degrades to a lexicographic path compare for names that
-// are not purely numeric, which is every shader here).
-//
-// This used to be ofDirectory::listDir() + sort(). Both build an ofFile per
-// entry - and sort() builds a second one per entry - and every ofFile carries a
-// std::fstream. Across 392 shaders that cost 91 ms of the ~100 ms stall the
-// first press of 4 produced; the file reads inside it were only 17 ms of that.
-// A plain directory_iterator does the same walk in under 6 ms.
-//
-// Each entry is {path as the rest of the app stores it, resolved path to read}.
-// The stored form has to stay relative: it is what goes into the favorites file,
-// what the MIDI ADD_SHADER_BOX bindings match on, and what loads the shader.
-static vector<std::pair<string, string>> listFragFiles(const string &directory)
-{
-	vector<std::pair<string, string>> paths;
-	std::error_code error;
-	const string root = ofToDataPath(directory, true);
-	for (std::filesystem::directory_iterator it(root, error), end;
-		it != end && !error; it.increment(error))
-	{
-		if (!it->is_regular_file(error)) continue;
-		const string filename = it->path().filename().string();
-		// ofDirectory dropped hidden files; keep doing that. Los `_algo.frag` son
-		// piezas de otro shader (el header `_jse_common`, los buffers de un
-		// multipass): no son shaders elegibles.
-		if (filename.empty() || filename[0] == '.' || filename[0] == '_') continue;
-		if (ofToLower(it->path().extension().string()) != ".frag") continue;
-		paths.emplace_back(directory + "/" + filename, it->path().string());
-	}
-	std::sort(paths.begin(), paths.end());
-	return paths;
-}
-
 static string trimShaderBrowserText(const string &raw) {
 	const size_t first = raw.find_first_not_of(" \t\r\n");
 	if (first == string::npos) return {};
@@ -5376,234 +5317,166 @@ static string trimShaderBrowserText(const string &raw) {
 	return raw.substr(first, last - first + 1);
 }
 
-ofApp::ShaderFolder ofApp::buildSavedPresetsFolder() const {
-	ShaderFolder presetsFolder;
-	presetsFolder.name = "presets";
-	presetsFolder.path = "presets";
-	presetsFolder.category = "presets";
-	presetsFolder.expanded = false;
+void ofApp::configureShaderCatalogWorker() {
+    if(shaderCatalogWorkerConfigured)return;
+    shaderCatalogWorker.setWriter([](const std::filesystem::path& file,const string& bytes){jp::atomicWrite(file,bytes);});
+    shaderCatalogWorkerConfigured=true;
+}
 
-	std::set<string> seenRelPaths;
-	auto scanPresetRoot = [&](const std::filesystem::path &rootDir, const string &prefix) {
-		std::error_code error;
-		if (!std::filesystem::is_directory(rootDir, error)) return;
-		vector<std::filesystem::path> files;
-		for (std::filesystem::recursive_directory_iterator it(rootDir, error), end;
-			it != end && !error; it.increment(error)) {
-			if (!it->is_regular_file(error)) continue;
-			const string fname = it->path().filename().string();
-			if (fname.empty() || fname[0] == '.') continue;
-			if (ofToLower(it->path().extension().string()) != ".xml") continue;
-			files.push_back(it->path());
-		}
-		std::sort(files.begin(), files.end());
-		for (const auto &fullPath : files) {
-			std::error_code relErr;
-			const auto rel = std::filesystem::relative(fullPath, rootDir, relErr);
-			if (relErr || rel.empty()) continue;
-			const string relPath = prefix + "/" + rel.generic_string();
-			if (relPath == "savefiles/recovered.xml") continue;
-			if (!seenRelPaths.insert(relPath).second) continue;
+jp_import::Request ofApp::shaderCatalogRequest() const {
+    jp_import::Request request;
+    request.data=std::filesystem::path(ofToDataPath("",true));
+    request.bundle=jp::AppPaths::current().bundle;
+    request.config=jp::AppPaths::current().config;
+    // Copy the roots: the worker must not consult mutable AppPaths state.
+    request.normalizePath=[data=request.data,bundle=request.bundle](string path) {
+        path=jp_path_detail::stripDataPrefixes(jp_path_detail::toForwardSlashes(std::move(path)));
+        const bool absolute=std::filesystem::path(path).is_absolute()||jp_path_detail::isWindowsAbsPath(path);
+        if(absolute&&!bundle.empty()) {
+            const auto relative=jp_path_detail::relativeIfInside(path,bundle);
+            if(!relative.empty())return (data/relative).generic_string();
+        }
+        std::error_code error;
+        if(absolute&&!std::filesystem::exists(path,error)) {
+            const auto lower=jp_path_detail::toLowerAscii(path);
+            for(const string marker:{"/bin/data/","/appdata/local/guipper/data/","/.local/share/guipper/data/","/.local/share/guipper/","/application support/guipper/data/"}) {
+                const auto pos=lower.find(marker);
+                if(pos!=string::npos&&pos+marker.size()<path.size())return jp_path_detail::stripDataPrefixes(path.substr(pos+marker.size()));
+            }
+            bool known=jp_path_detail::isWindowsAbsPath(path);
+            for(const string prefix:{"/home/","/users/","/usr/","/opt/","/var/","/mnt/","/media/"})known=known||lower.rfind(prefix,0)==0;
+            if(known)for(const string resource:{"/shaders/","/savefiles/","/groups/","/images/","/videos/","/fonts/"}) {
+                const auto pos=lower.rfind(resource);if(pos!=string::npos)return path.substr(pos+1);
+            }
+        }
+        return path;
+    };
+    if(const char* value=std::getenv("GUIPPER_CURATED_LIST")){request.curated=true;request.curatedList=value;}
+    if(const char* value=std::getenv("GUIPPER_USER_LIST")){request.explicitUser=true;request.userList=value;}
+    return request;
+}
 
-			ofXml xml;
-			if (!xml.load(fullPath.string()) || !xml.getChild("box")) continue;
-
-			ShaderEntry entry;
-			entry.name = ofFilePath::getBaseName(relPath);
-			entry.path = relPath;
-			entry.standalone = true;
-			entry.personal = true;
-			entry.catalogued = true;
-			entry.metadata.path = relPath;
-			entry.metadata.category = "presets";
-			entry.metadata.groupPath = ofFile::doesFileExist(relPath) ? relPath : fullPath.generic_string();
-			entry.metadata.name = { entry.name, entry.name };
-			const bool isGroup = relPath.rfind("groups/", 0) == 0;
-			entry.metadata.description = {
-				(isGroup ? "Saved group preset (" : "Saved preset (") + relPath + ")",
-				(isGroup ? "Preset de grupo guardado (" : "Preset guardado (") + relPath + ")"
-			};
-			presetsFolder.shaders.push_back(std::move(entry));
-		}
-	};
-
-	const auto &appPaths = jp::AppPaths::current();
-	for (const string &dirName : { string("savefiles"), string("groups") }) {
-		scanPresetRoot(std::filesystem::path(ofToDataPath(dirName, true)), dirName);
-		if (!appPaths.bundle.empty()) {
-			scanPresetRoot(appPaths.bundle / dirName, dirName);
-		}
-	}
-	return presetsFolder;
+void ofApp::scanShaders(bool blockingForTest) {
+    configureShaderCatalogWorker();
+    auto request=shaderCatalogRequest();
+    shaderCatalogPending=true;
+    if(blockingForTest) {
+        // Native regression tests explicitly wait; no interactive path does.
+        shaderCatalogWorker.cancel();
+        jp_import::Cache cache;
+        auto result=jp_import::scan(request,cache);
+        result.generation=++shaderCatalogGeneration;
+        publishShaderCatalog(std::move(result));
+        return;
+    }
+    shaderCatalogGeneration=shaderCatalogWorker.request(std::move(request));
 }
 
 void ofApp::refreshSavedPresetsFolder() {
-	if (shaderCuratedMode || shaderUserLibrary || shaderFolders.empty()) return;
-	ShaderFolder presetsFolder = buildSavedPresetsFolder();
-	bool wasExpanded = false;
-	int existingIdx = -1;
-	for (int i = 0; i < (int)shaderFolders.size(); ++i) {
-		if (shaderFolders[i].path == "presets") {
-			wasExpanded = shaderFolders[i].expanded;
-			existingIdx = i;
-			break;
-		}
-	}
-	if (presetsFolder.shaders.empty()) {
-		if (existingIdx >= 0) shaderFolders.erase(shaderFolders.begin() + existingIdx);
-	} else {
-		if (existingIdx >= 0) {
-			presetsFolder.expanded = wasExpanded;
-			shaderFolders[existingIdx] = std::move(presetsFolder);
-		} else {
-			shaderFolders.push_back(std::move(presetsFolder));
-		}
-	}
-	rebuildFavoritesFolder();
+    if(!shaderCuratedMode&&!shaderUserLibrary)scanShaders();
 }
 
-void ofApp::scanShaders() {
-	shaderFolders.clear();
-    std::map<string,jp_shader_catalog::Entry> catalog;
-    const char* curatedList = std::getenv("GUIPPER_CURATED_LIST");
-    shaderCuratedMode = curatedList != nullptr;
-    shaderCuratedError.clear();
-    const char* userList = std::getenv("GUIPPER_USER_LIST");
-    const auto bundledSelection = jp::AppPaths::current().bundle / "shader-selection.json";
-    shaderUserLibrary = !shaderCuratedMode && (userList || std::filesystem::is_regular_file(bundledSelection));
-    const auto catalogFile = shaderCuratedMode ? std::filesystem::path(curatedList) : shaderUserLibrary ?
-        (userList ? std::filesystem::path(userList) : bundledSelection) : jp::AppPaths::current().bundle/"shader-library.json";
-    shaderReviewFile = (shaderCuratedMode || shaderUserLibrary) ? catalogFile.string() : string();
-    try {
-        if (std::filesystem::is_regular_file(catalogFile)) {
-            if(std::filesystem::file_size(catalogFile)>1024*1024) throw std::runtime_error("Shader catalog is too large");
-            const auto json = ofJson::parse(jp::readBytes(catalogFile));
-            const auto entries = (shaderCuratedMode || shaderUserLibrary) ? jp_shader_catalog::parseCurated(json) : jp_shader_catalog::parse(json);
-            for (const auto& entry : entries) {
-                if (shaderUserLibrary && !entry.userVisible) continue;
-                catalog.emplace(entry.path, entry);
+void ofApp::publishShaderCatalog(jp_import::Result result) {
+    jp_perf::Scope scope("import.publish");
+    if(result.generation!=shaderCatalogGeneration)return;
+    shaderCatalogPending=false;
+    shaderCatalogFilesRead=result.filesRead;shaderCatalogXmlParsed=result.xmlParsed;
+    shaderCatalogError=result.error;
+    if(!result.success) {
+        if(!shaderCatalogReady) {
+            shaderCuratedMode=result.curated;shaderUserLibrary=result.userLibrary;
+            shaderCuratedError=result.error;
+        }
+        return; // Keep the last usable library if a catalog is temporarily invalid.
+    }
+    if(shaderCatalogReady&&shaderCatalogFingerprint==result.fingerprint)return;
+    const bool modeChanged=shaderCuratedMode!=result.curated||shaderUserLibrary!=result.userLibrary;
+    const auto selected=getSelectedShaderPath();
+    const string selectedFolder=selectedShaderFolder>=0&&selectedShaderFolder<int(shaderFolders.size())?
+        shaderFolders[selectedShaderFolder].path:string();
+    const auto scroll=shaderScroll;
+    std::map<string,bool> expanded;
+    for(const auto& folder:shaderFolders) {
+        expanded[folder.path]=folder.expanded;
+        if(folder.isFavorites)favoritesFolderExpanded=folder.expanded;
+        if(folder.isCustomFolder)customFolderExpanded[folder.customFolderId]=folder.expanded;
+    }
+    shaderCuratedMode=result.curated;shaderUserLibrary=result.userLibrary;
+    shaderReviewFile=std::move(result.reviewFile);shaderCuratedError=result.error;
+    curatedShaderNames=std::move(result.names);
+    favoritePaths=std::move(result.favorites);shaderFolderAssignments=std::move(result.assignments);
+    customShaderFolders.clear();
+    for(auto& folder:result.customFolders)customShaderFolders.push_back({std::move(folder.first),std::move(folder.second)});
+    shaderFolders=std::move(result.folders);
+    selectedShaderFolder=selectedShaderIndex=-1;
+    for(int f=0;f<int(shaderFolders.size());++f) {
+        auto& folder=shaderFolders[f];
+        const auto state=expanded.find(folder.path);if(state!=expanded.end())folder.expanded=state->second;
+        for(int i=0;i<int(folder.shaders.size());++i)if(folder.shaders[i].path==selected) {
+            selectedShaderFolder=f;selectedShaderIndex=i;
+        }
+    }
+    rebuildFavoritesFolder();
+    for(auto& folder:shaderFolders) {
+        const auto state=expanded.find(folder.path);
+        if(state!=expanded.end())folder.expanded=state->second;
+    }
+    // Review synchronization may have completed after this filesystem scan
+    // began. Its latest in-memory values remain authoritative.
+    if(reviewEnabled&&shaderCuratedMode)applyReviewSnapshot();
+    // Prefer the same synthetic/custom folder when an entry appears in several.
+    for(int f=0;f<int(shaderFolders.size());++f)if(shaderFolders[f].path==selectedFolder)
+        for(int i=0;i<int(shaderFolders[f].shaders.size());++i)if(shaderFolders[f].shaders[i].path==selected) {
+            selectedShaderFolder=f;selectedShaderIndex=i;
+        }
+    refreshPreviewDefaults(modeChanged);
+    shaderScroll=scroll;
+    if(selectedShaderIndex<0) {
+        shaderNameFocused=false;previewInspectorDrag=-1;
+        previewInspectorScrollbarDrag=false;closeShaderContextMenu();
+    }
+    if(!shaderFolderTab.empty()&&std::none_of(shaderFolders.begin(),shaderFolders.end(),[this](const ShaderFolder& f){return f.path==shaderFolderTab;}))shaderFolderTab.clear();
+    shaderCatalogReady=true;shaderCatalogFingerprint=result.fingerprint;
+    if(pantallaActiva==SHADER_INDEX)clampShaderScroll(getShaderBrowserLayout());
+}
+
+void ofApp::updateShaderCatalog() {
+    if(auto result=shaderCatalogWorker.take())publishShaderCatalog(std::move(*result));
+    for(const auto& error:shaderCatalogWorker.takeErrors()) {
+        curatedPreviewNotice=language==0?"Could not save preview":"No se pudo guardar la preview";
+        publishToast("preview-save-error",jp::ToastState::Error,curatedPreviewNotice+": "+error);
+    }
+    importRetirement.drain(2.0);
+}
+
+void ofApp::refreshPreviewDefaults(bool applyValues) {
+    if(!previewShaderLoaded||previewShaderPath!=getSelectedShaderPath())return;
+    const auto& defaults=shaderFolders[selectedShaderFolder].shaders[selectedShaderIndex].metadata.previewDefaults;
+    // Source defaults survive catalog/mode changes independently of the user's
+    // current preview values. Retaining a GL program must not retain stale RESET
+    // targets from the previous catalog or curator mode.
+    previewDefaultValues=previewSourceDefaults;
+    previewBoolDefaults=previewSourceBoolDefaults;
+    if(!shaderCuratedMode) {
+        for(size_t i=0;i<previewDefaultValues.size();++i) {
+            const auto value=defaults.find(previewUniformNames[i]);
+            if(value!=defaults.end()&&value->is_number()) {
+                const float number=value->get<float>();
+                if(std::isfinite(number))previewDefaultValues[i]=ofClamp(number,previewUniformMins[i],previewUniformMaxs[i]);
             }
-        } else if (shaderCuratedMode || shaderUserLibrary) throw std::runtime_error("Shader selection list not found");
-    } catch(const std::exception& error) {
-        catalog.clear();
-        if (shaderCuratedMode || shaderUserLibrary) shaderCuratedError = error.what();
-        ofLogWarning("shader-catalog")<<error.what();
-    }
-    if (shaderCuratedMode) {
-        std::error_code error;
-        const std::filesystem::path root=ofToDataPath("shaders",true);
-        for (std::filesystem::recursive_directory_iterator it(root,error), end; it!=end && !error; it.increment(error)) {
-            if (!it->is_regular_file(error) || it->path().extension()!=".frag") continue;
-            const string path="shaders/"+it->path().lexically_relative(root).generic_string();
-            if (catalog.count(path)) continue;
-            jp_shader_catalog::Entry entry;entry.path=path;entry.userVisible=false;
-            entry.name={it->path().stem().string(),it->path().stem().string()};
-            entry.description={"Pending review.","Pendiente de revisión."};
-            entry.category=path.rfind("shaders/generative/",0)==0?"generative":path.rfind("shaders/imageprocessing/",0)==0?"effects":
-                path.rfind("shaders/blending/",0)==0?"mixers":path.rfind("shaders/contrib/",0)==0?"contrib":path.rfind("shaders/combo/",0)==0?"combo":"internal";
-            if (!shaderHasMain(it->path().string())) entry.category="internal";
-            catalog.emplace(path,std::move(entry));
+        }
+        for(size_t i=0;i<previewBoolDefaults.size();++i) {
+            const auto value=defaults.find(previewBoolNames[i]);
+            if(value!=defaults.end()&&value->is_boolean())previewBoolDefaults[i]=value->get<bool>();
         }
     }
-    loadCuratedShaderNames();
-    if (shaderCuratedMode) for (auto& item : catalog) {
-        const auto found = curatedShaderNames.find(item.first);
-        if (found == curatedShaderNames.end() || !found->is_object()) continue;
-        if (found->contains("en") && (*found)["en"].is_string()) item.second.name.en=(*found)["en"].get<string>();
-        if (found->contains("es") && (*found)["es"].is_string()) item.second.name.es=(*found)["es"].get<string>();
+    if(applyValues) {
+        previewRdmValues=previewDefaultValues;previewBoolValues=previewBoolDefaults;
+        if(shaderCuratedMode)restoreCuratedPreview();
+        lastPreviewRenderTime=-1.f;
     }
-    shaderNameFocused = false;
-    std::set<string> listed;
-
-	// Only scan these specific root folders (no sub-subdirectories)
-	vector<string> targetFolders = { "blending", "contrib", "generative", "imageprocessing", "Getting Started", "jpshadereditor" };
-	int helperFragmentsSkipped = 0;
-	auto appendStandaloneShader = [&](ShaderFolder &folder, const string &path,
-		const string &absolutePath) {
-        if(listed.count(path) || ((shaderCuratedMode || shaderUserLibrary) && !catalog.count(path)))return;
-		if (!shaderHasMain(absolutePath) && !shaderCuratedMode && (catalog.find(path)==catalog.end() || catalog.at(path).groupPath.empty())) {
-			helperFragmentsSkipped++;
-			return;
-		}
-		ShaderEntry entry;
-		entry.name = ofFilePath::getBaseName(path);
-		entry.path = path;
-        entry.standalone = shaderHasMain(absolutePath);
-        const auto bundled=jp::AppPaths::current().bundle/path;
-        try {entry.personal=!std::filesystem::is_regular_file(bundled)||jp::readBytes(bundled)!=jp::readBytes(absolutePath);}
-        catch(const std::exception&) {entry.personal=true;}
-        auto metadata=catalog.find(path);
-        if(metadata!=catalog.end()) {entry.catalogued=true;entry.metadata=metadata->second;entry.official=!shaderCuratedMode && !shaderUserLibrary && !entry.personal;}
-        listed.insert(path);
-		folder.shaders.push_back(entry);
-	};
-
-    for(const string category:{"generative","effects","mixers","contrib","combo","internal"}) {
-        ShaderFolder folder;folder.name=jp_shader_catalog::categoryName(category,false);folder.category=category;
-        folder.path="catalog:"+category;folder.expanded=true;
-        for(const auto& pair:catalog) if(pair.second.category==category) {
-            const auto resolved=ofToDataPath(pair.first,true);
-            if(shaderCuratedMode || std::filesystem::is_regular_file(resolved) || !pair.second.groupPath.empty())appendStandaloneShader(folder,pair.first,resolved);
-        }
-        if(!folder.shaders.empty())shaderFolders.push_back(folder);
-    }
-    if (!shaderCuratedMode && !shaderUserLibrary) {
-	// Root shaders/ folder (files directly in shaders/)
-	{
-		ShaderFolder rootFolder;
-		rootFolder.name = "root";
-		rootFolder.path = "shaders";
-		rootFolder.expanded = true;
-		for (const auto &entry : listFragFiles("shaders")) {
-			appendStandaloneShader(rootFolder, entry.first, entry.second);
-		}
-		if (!rootFolder.shaders.empty()) {
-			shaderFolders.push_back(rootFolder);
-		}
-	}
-
-	// Scan each target folder (only immediate frag files, no subdirs)
-	for (const string &folderName : targetFolders) {
-		string folderPath = "shaders/" + folderName;
-
-		ShaderFolder folder;
-		folder.name = folderName;
-		folder.path = folderPath;
-		folder.expanded = false;
-		for (const auto &entry : listFragFiles(folderPath)) {
-			appendStandaloneShader(folder, entry.first, entry.second);
-		}
-		if (!folder.shaders.empty()) {
-			shaderFolders.push_back(folder);
-		}
-	}
-
-	ShaderFolder presetsFolder = buildSavedPresetsFolder();
-	if (!presetsFolder.shaders.empty()) {
-		shaderFolders.push_back(std::move(presetsFolder));
-	}
-
-    } // Normal library scan; curated mode only uses the explicit list.
-	shaderScroll = 0;
-	selectedShaderFolder = -1;
-	selectedShaderIndex = -1;
-	previewShaderLoaded = false;
-    previewPreset.reset();
-	previewShaderPath.clear();
-	lastPreviewRenderTime = -1.0f;
-	loadFavorites();
-    shaderFolderTab.clear();
-	rebuildFavoritesFolder(); // pins a "favorites" folder on top when any exist
-	cout << "Shader index: found " << shaderFolders.size() << " folders" << endl;
-	int totalShaders = 0;
-	for (auto &f : shaderFolders) {
-		if (!f.isFavorites) totalShaders += (int)f.shaders.size();
-	}
-	cout << "  total shaders: " << totalShaders << endl;
-	if (helperFragmentsSkipped > 0) {
-		cout << "  helper fragments hidden: " << helperFragmentsSkipped << endl;
-	}
 }
+
 bool ofApp::isFavorite(const string &path) const {
 	return std::find(favoritePaths.begin(), favoritePaths.end(), path) != favoritePaths.end();
 }
@@ -5661,6 +5534,7 @@ void ofApp::saveFavorites() {
 		}
 	}
 	jp::saveXml(xml, jp::preferencePath("shader_favorites.xml"));
+    scanShaders();
 }
 void ofApp::toggleFavorite(const string &path) {
 	auto it = std::find(favoritePaths.begin(), favoritePaths.end(), path);
@@ -6242,7 +6116,10 @@ void ofApp::saveCuratedPreview(bool publishDefault) {
             return;
         }
         curatedPreviewSettings[previewShaderPath] = values;
-        jp::atomicWrite(jp::preferencePath(publishDefault ? "curated-previews.json" : "curated-preview-drafts.json"), curatedPreviewSettings.dump(2) + "\n");
+        const auto target=jp::preferencePath(publishDefault ? "curated-previews.json" : "curated-preview-drafts.json");
+        const auto bytes=curatedPreviewSettings.dump(2)+"\n";
+        if(publishDefault)jp::atomicWrite(target,bytes);
+        else {configureShaderCatalogWorker();shaderCatalogWorker.enqueueWrite(target,bytes);}
         curatedPreviewNotice.clear();
         curatedPreviewSettingsLoaded = true;
         if(publishDefault)publishToast("preview-default",jp::ToastState::Success,language==0?"Preview default saved":"Default de preview guardado");
@@ -6423,6 +6300,7 @@ void ofApp::ensurePreviewFbo() {
 	}
 }
 void ofApp::renderShaderPreview(bool useLiveMouse) {
+    jp_perf::Scope scope("import.preview.render");
     if (previewPreset) {
         ensurePreviewFbo();
         previewPreset->update(); previewPreset->updateFBO();
@@ -6483,6 +6361,7 @@ void ofApp::renderShaderPreview(bool useLiveMouse) {
 	lastPreviewRenderTime = ofGetElapsedTimef();
 }
 void ofApp::selectShaderForPreview(int f, int s) {
+    jp_perf::Scope scope("import.preview.prepare");
     shaderNameFocused = false;
 	if (f < 0 || f >= (int)shaderFolders.size()) return;
 	if (s < 0 || s >= (int)shaderFolders[f].shaders.size()) return;
@@ -6504,6 +6383,7 @@ void ofApp::selectShaderForPreview(int f, int s) {
 	previewUniformMaxs.clear();
 	previewRdmValues.clear();
     previewDefaultValues.clear();
+    previewSourceDefaults.clear();previewSourceBoolDefaults.clear();
     previewBoolNames.clear(); previewBoolValues.clear(); previewBoolDefaults.clear();
     previewInspectorScroll = 0.0f;
     previewInspectorDrag = -1;
@@ -6517,7 +6397,7 @@ void ofApp::selectShaderForPreview(int f, int s) {
             curatedPreviewNotice=language==0 ? "Group unavailable or invalid" : "Grupo inválido o no disponible";
             return;
         }
-        previewPreset=std::shared_ptr<JPbox_preset>(new JPbox_preset(),[](JPbox_preset* p){p->clear();delete p;});
+        previewPreset=std::shared_ptr<JPbox_preset>(new JPbox_preset(),[this](JPbox_preset* p){importRetirement.retire(p);});
         previewPreset->setup(group,"curated-group-preview");previewPreset->setonoff(true);
         renderShaderPreview(false);return;
     }
@@ -6555,6 +6435,8 @@ void ofApp::selectShaderForPreview(int f, int s) {
                 previewUniformMins.back(), previewUniformMaxs.back()));
             previewDefaultValues.push_back(previewRdmValues.back());
 		}
+        previewSourceDefaults=previewDefaultValues;
+        previewSourceBoolDefaults=previewBoolDefaults;
         previewRdmActive=true;
         restoreCuratedPreview();
         if (!shaderCuratedMode) {
@@ -7147,6 +7029,10 @@ void ofApp::draw_shaderindex() {
         "Arriba/Abajo navegar | doble clic/Enter para cargar");
     // Mientras corre el sync, la bajada del marco es el progreso: es el unico
     // lugar de la pantalla que no le saca ancho a la lista.
+    if(shaderCatalogPending)frameHint=shaderCatalogReady ?
+        (language==0?"Updating library...":"Actualizando biblioteca...") :
+        (language==0?"Loading library...":"Cargando biblioteca...");
+    else if(!shaderCatalogError.empty())frameHint=shaderCatalogError;
     if (jseSync.running() || jseSync.status() == jp_shadereditor::Sync::Status::Failed)
         frameHint = jseSync.statusLine(language != 0);
 	jp_screen::drawFrame(layout.panel, title, frameHint);
@@ -9723,6 +9609,9 @@ void ofApp::shutdownApp() {
         jp_perf::writeReport(report, {{"renderer",gpuRenderer},{"gl_version",gpuGlVersion},
             {"width",jp_constants::renderWidth},{"height",jp_constants::renderHeight}});
     if (jp_perf::enabled()) jp_perf::gpu().clear();
+    shaderCatalogWorker.finish();
+    previewPreset.reset();
+    importRetirement.flush();
 	// Stop the shared worker even when a preview or undo entry still owns it.
 	jp_hand::shutdown();
 	JPbox_kinect2::shutdownSharedCapture();

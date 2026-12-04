@@ -2,6 +2,8 @@
 #include <future>
 #include <map>
 #include "JPutils/jp_shader_catalog.h"
+#include "JPutils/jp_import_catalog.h"
+#include "JPbox/jp_box_retirement.h"
 #include "JPutils/jp_update_service.h"
 #include "JPutils/jp_recovery.h"
 #include "JPgui/jp_toast_view.h"
@@ -353,29 +355,8 @@ public:
 	SaveAsSaver saveas_saver;
 	ofImage outletimg;
 
-	struct ShaderEntry {
-		string name;
-		string path;
-		bool favorite = false;
-        bool catalogued = false;
-        bool official = false;
-        bool personal = false;
-        bool standalone = true;
-        bool assignedCopy = false;
-        jp_shader_catalog::Entry metadata;
-        string displayName(bool es) const { return catalogued?metadata.name.get(es):name; }
-	};
-
-	struct ShaderFolder {
-		string name;
-		string path;
-		bool expanded = false;
-        string category;
-		bool isFavorites = false; // synthetic "favorites" folder pinned on top
-		bool isCustomFolder = false;
-		string customFolderId;
-		vector<ShaderEntry> shaders;
-	};
+	using ShaderEntry = jp_import::Entry;
+	using ShaderFolder = jp_import::Folder;
 
 	enum FavoritesDisplayMode {
 		FAVORITES_TOP = 0,
@@ -556,6 +537,18 @@ public:
     bool shaderScrollbarDragging = false;
     float shaderScrollbarGrab = 0.0f;
 	vector<ShaderFolder> shaderFolders;
+    jp_import::Worker shaderCatalogWorker;
+    jp_box_retirement::Queue importRetirement;
+    uint64_t shaderCatalogGeneration=0, shaderCatalogFingerprint=0;
+    bool shaderCatalogReady=false, shaderCatalogPending=false, shaderCatalogWorkerConfigured=false;
+    string shaderCatalogError;
+    size_t shaderCatalogFilesRead=0, shaderCatalogXmlParsed=0;
+    void updateShaderCatalog();
+    bool shaderCatalogLoading() const { return shaderCatalogPending; }
+    void publishShaderCatalog(jp_import::Result result);
+    void refreshPreviewDefaults(bool applyValues);
+    void configureShaderCatalogWorker();
+    jp_import::Request shaderCatalogRequest() const;
 	// Sync con la biblioteca online de jpshadereditor. El boton vive en la
 	// pantalla IMPORT; el trabajo de red corre en su propio hilo y la
 	// compilacion de cada shader vuelve a este hilo en update().
@@ -653,8 +646,10 @@ public:
 	vector<float> previewRdmValues;
 	bool previewRdmActive = false;
     vector<float> previewDefaultValues;
+    vector<float> previewSourceDefaults;
     vector<string> previewBoolNames;
     vector<bool> previewBoolValues, previewBoolDefaults;
+    vector<bool> previewSourceBoolDefaults;
     ofJson curatedPreviewSettings;
     bool curatedPreviewSettingsLoaded = false;
     string curatedPreviewNotice;
@@ -715,7 +710,6 @@ public:
 	void rebuildFavoritesFolder();
 	void rebuildShaderFolderOrder();
 	void toggleFavoritesDisplayMode();
-	ShaderFolder buildSavedPresetsFolder() const;
 	void refreshSavedPresetsFolder();
 
 	ShaderBrowserLayout getShaderBrowserLayout() const;
@@ -749,7 +743,7 @@ public:
 	int lastShaderClickFolder = -1;
 	int lastShaderClickIndex = -1;
 
-	void scanShaders();
+	void scanShaders(bool blockingForTest=false);
 	void draw_shaderindex();
 
 

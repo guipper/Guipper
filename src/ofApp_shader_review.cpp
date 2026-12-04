@@ -23,6 +23,7 @@ bool ofApp::saveShaderReview(const string& path, const ofJson& changes) {
                 for(auto& entry:local["entries"])if(entry["path"]==path)entry["group_path"]=changes["group_path"];
                 jp::atomicWrite(shaderReviewFile,local.dump(2)+"\n");
                 for(auto& folder:shaderFolders)for(auto& entry:folder.shaders)if(entry.path==path)entry.metadata.groupPath=changes["group_path"].get<string>();
+                scanShaders();
             }
             return shared.empty() || submitReviewChanges(path,shared);
         }
@@ -46,6 +47,7 @@ bool ofApp::saveShaderReview(const string& path, const ofJson& changes) {
         for (const auto& metadata:parsed) if(metadata.path==path)
             for (auto& folder:shaderFolders) for(auto& entry:folder.shaders) if(entry.path==path)entry.metadata=metadata;
         shaderFilterCacheValid = false;
+        scanShaders(); // A pending scan must not overwrite this edit.
         return true;
     } catch (const std::exception& e) {
         ofLogError("shader-review")<<e.what();

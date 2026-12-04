@@ -34,6 +34,7 @@ bool ofApp::commitShaderName() {
         try {jp::atomicWrite(jp::preferencePath("curated-names.json"),curatedShaderNames.dump(2)+"\n");}
         catch(const std::exception& e){ofLogWarning("curated-names")<<e.what();}
         shaderNameFocused=false;
+        scanShaders();
         rebuildShaderFolderOrder();ensureShaderSelectionVisible();return true;
     }
     try {
@@ -56,6 +57,7 @@ bool ofApp::commitShaderName() {
             else entry.metadata.name.es=name;
         }
     shaderNameFocused=false;
+    scanShaders();
     rebuildShaderFolderOrder(); ensureShaderSelectionVisible();
     return true;
 }
