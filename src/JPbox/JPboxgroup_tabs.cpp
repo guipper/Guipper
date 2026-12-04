@@ -291,6 +291,7 @@ bool JPboxgroup::navigateToBreadcrumbLevel(int level)
 	{
 		return false;
 	}
+	viewportVisibilityPending = true;
 
 	// Save current viewport to the preset being exited (if any)
 	if (isGroupViewActive())
@@ -412,6 +413,7 @@ bool JPboxgroup::navigateToChildPreset(int childIndex)
 	}
 
 	activeGroupPath = newPath;
+	viewportVisibilityPending = true;
 	openguinumber = -1;
 	groupInspectorIndex = -1;
 	groupPreviewBoxIndex = -1;

@@ -477,6 +477,12 @@ void ofApp::createLiveOutputWindow(int index)
 			glfwShowWindow(glfwWindow);
 			glfwSetWindowPos(glfwWindow, monitor.x, monitor.y);
 			glfwSetWindowSize(glfwWindow, monitor.width, monitor.height);
+#ifdef TARGET_LINUX
+			// A monitor-sized borderless window is still a normal window to the
+			// desktop shell, so its panels stay on top. Request WM fullscreen
+			// after placing it on the selected monitor (also works on XWayland).
+			output.window->setFullscreen(true);
+#endif
 #ifdef TARGET_WIN32
 			if (HWND hwnd = glfwGetWin32Window(glfwWindow))
 			{
@@ -602,6 +608,9 @@ void ofApp::window_drawRender(ofEventArgs & args) {
 	}
 
 	const LiveOutputConfig &config = liveOutputs[index].config;
+#ifndef TARGET_LINUX
+	// Linux's window manager owns the fullscreen geometry. Repositioning it
+	// every draw would fight its configure events, particularly with scaling.
 	if (config.fullscreen && !config.virtualMonitor)
 	{
 		const int monIdx = resolveLiveOutputMonitor(config);
@@ -631,6 +640,7 @@ void ofApp::window_drawRender(ofEventArgs & args) {
 			}
 		}
 	}
+#endif
 	const float windowW = liveOutputs[index].window->getWidth();
 	const float windowH = liveOutputs[index].window->getHeight();
 	jp_gl::resetWindowDrawState(windowW, windowH);

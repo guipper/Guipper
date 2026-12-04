@@ -513,6 +513,8 @@ public:
 	ofVec2f screenToCanvas(const ofVec2f &screen) const;
 	ofVec2f canvasToScreen(const ofVec2f &canvas) const;
 	ofVec2f screenDeltaToCanvas(const ofVec2f &screenDelta) const;
+	// Preserve a usable view; frame the graph only when every box is offscreen.
+	bool ensureBoxesVisible(const ofRectangle &available);
 
 	// void setVideoGrabberPointer(ofVideoGrabber &_ofvideograb);
 	void clear();
@@ -692,6 +694,7 @@ public:
 	// Shader editor pointer (set by ofApp)
 	JPShaderEditor* shaderEditor = nullptr;
 private:
+	bool viewportVisibilityPending = false;
 	bool profilingEnabled = false;
 	ProfileSnapshot profileSnapshot;
 	void recordProfileValue(float &average, float &peak, float sampleMs);

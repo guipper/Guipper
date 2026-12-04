@@ -427,6 +427,45 @@ void JPboxgroup::panViewport(const ofVec2f &screenDelta)
 	viewportPan += screenDelta;
 }
 
+bool JPboxgroup::ensureBoxesVisible(const ofRectangle &available)
+{
+	if (available.width < 64 || available.height < 64) return false;
+	const auto *preset = getActivePreset();
+	const auto &nodes = preset ? preset->boxes : boxes;
+	if (!std::isfinite(viewportZoom) || viewportZoom <= 0) viewportZoom = 1.f;
+	viewportZoom = ofClamp(viewportZoom, 0.25f, 3.f);
+	if (!std::isfinite(viewportPan.x) || !std::isfinite(viewportPan.y)) viewportPan.set(0, 0);
+
+	ofRectangle bounds;
+	JPbox *anchor = nullptr;
+	const int active = getCurrentViewActiveRenderIndex();
+	for (int i = 0; i < (int)nodes.size(); ++i)
+	{
+		auto *node = nodes[i];
+		if (!node || !std::isfinite(node->x) || !std::isfinite(node->y) ||
+			!std::isfinite(node->width) || !std::isfinite(node->height)) continue;
+		const float width = std::max(1.f, node->width);
+		const float height = std::max(1.f, node->height);
+		ofRectangle rect(node->x - width / 2, node->y - height / 2, width, height);
+		const auto screen = canvasToScreen(ofVec2f(rect.x, rect.y));
+		const ofRectangle visible = available.getIntersection(ofRectangle(
+			screen.x, screen.y, width * viewportZoom, height * viewportZoom));
+		if (visible.width >= std::min(24.f, width * viewportZoom) &&
+			visible.height >= std::min(24.f, height * viewportZoom)) return false;
+		if (!anchor) bounds = rect;
+		else bounds.growToInclude(rect);
+		if (!anchor || i == active) anchor = node;
+	}
+	if (!anchor) return false;
+	const float fit = std::min(available.width / bounds.width, available.height / bounds.height);
+	viewportZoom = ofClamp(fit, 0.25f, 1.f);
+	// Extremely scattered graphs cannot all fit at the minimum usable zoom.
+	// In that case show the output box instead of an empty gap between nodes.
+	const ofVec2f center = fit < 0.25f ? ofVec2f(anchor->x, anchor->y) : ofVec2f(bounds.getCenter());
+	viewportPan = ofVec2f(available.getCenter()) - center * viewportZoom;
+	return true;
+}
+
 string JPboxgroup::makeNameFromDirectory(const string &directory) const
 {
 	string nombre = jp_media::stem(directory);
@@ -666,6 +705,23 @@ void JPboxgroup::draw(bool showInspector)
 		}
 	}
 	vector<JPbox *> &activeBoxes = *activeBoxesPtr;
+
+	if (viewportVisibilityPending && ofGetWidth() >= 320 && ofGetHeight() >= 240)
+	{
+		// Wait until the first draw with the actual window size. Startup creates
+		// a tiny window first, and a resize may arrive after the session is loaded.
+		const auto tabs = groupTabLayout();
+		const float top = std::max(tabBarOffsetY, tabs.bar.getBottom()) + 24.f;
+		float right = ofGetWidth() - 24.f;
+		if (showInspector && activeInspectorIndex >= 0 && activeInspectorIndex < (int)activeBoxes.size())
+			right = std::min(right, ofGetWidth() - inspectorwindow_width - 24.f);
+		const ofRectangle available(24.f, top, right - 24.f, ofGetHeight() - top - 24.f);
+		if (available.width >= 64 && available.height >= 64)
+		{
+			ensureBoxesVisible(available);
+			viewportVisibilityPending = false;
+		}
+	}
 
 	ofPushMatrix();
 	ofTranslate(viewportPan.x, viewportPan.y);
@@ -4693,6 +4749,7 @@ void JPboxgroup::update_paramswindow()
 }
 void JPboxgroup::update_resized(int w, int h)
 {
+	viewportVisibilityPending = true;
 	cout << "RESIZE" << endl;
 	cout << "w " << w << endl;
 	cout << "h " << h << endl;
@@ -8168,6 +8225,11 @@ void JPboxgroup::clear()
 	// getActivePreset indexing past the end - reachable today through the OSC
 	// load command, not just from the UI.
 	activeGroupPath.clear();
+	viewportZoom = 1.f;
+	viewportPan.set(0, 0);
+	viewportVisibilityPending = false;
+	tabZooms.clear();
+	tabPans.clear();
 	tabLayoutPath.clear();
 	tabContextUid.clear();
 	groupTabPages.clear();

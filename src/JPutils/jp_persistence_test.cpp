@@ -2505,6 +2505,57 @@ namespace
 bool jp_persistence_test::run(ofApp &app)
 {
 	const char *testMode = std::getenv("GUIPPER_PERSISTENCE_TEST");
+    if (testMode && string(testMode) == "viewport") {
+        bool passed = true;
+        auto check = [&](bool ok, const char *label) {
+            if (!ok) ofLogError("viewport-test") << label;
+            passed = passed && ok;
+        };
+        auto &graph = app.boxes;
+        graph.clear();
+        jp_constants::renderWidth = 64; jp_constants::renderHeight = 64;
+        auto *node = graph.addBox("paint", 10000, -5000);
+        if (!node) return false;
+        const ofRectangle area(24, 110, 900, 580);
+        auto legacy = graph.snapshotXml();
+        legacy.removeChild("viewportZoom");
+        legacy.removeChild("viewportPanX");
+        legacy.removeChild("viewportPanY");
+        const string path = ofToDataPath("viewport-test.xml", true);
+        check(legacy.save(path), "write legacy fixture");
+        graph.viewportZoom = 2.f; graph.viewportPan.set(-90000, 80000);
+        check(graph.load(path) == JPboxgroup::LoadResult::Success, "load legacy graph");
+        check(near(graph.viewportZoom, 1.f) && graph.viewportPan == ofVec2f(0, 0), "load resets previous graph view");
+        check(graph.ensureBoxesVisible(area), "offscreen legacy graph is framed");
+        check(area.inside(graph.canvasToScreen(ofVec2f(10000, -5000))), "loaded box is visible");
+        check(graph.boxes[0]->x == 10000 && graph.boxes[0]->y == -5000, "framing never moves boxes");
+        const float zoom = graph.viewportZoom;
+        const ofVec2f pan = graph.viewportPan;
+        check(!graph.ensureBoxesVisible(area) && graph.viewportPan == pan && near(graph.viewportZoom, zoom), "usable view stays unchanged");
+        check(graph.save(path), "save viewport");
+        graph.viewportPan.set(0, 0);
+        check(graph.load(path) == JPboxgroup::LoadResult::Success, "reload viewport");
+        check(near(graph.viewportZoom, zoom) && graph.viewportPan.distance(pan) < .01f, "viewport roundtrip");
+
+        auto *group = graph.addBox(path, 400, 300);
+        check(group && graph.navigateToChildPreset(0), "enter group");
+        graph.viewportZoom = .5f; graph.viewportPan.set(800, 700);
+        auto inGroup = graph.snapshotXml();
+        check(near(inGroup.getChild("viewportZoom").getFloatValue(), zoom) &&
+            near(inGroup.getChild("viewportPanX").getFloatValue(), pan.x) &&
+            near(inGroup.getChild("viewportPanY").getFloatValue(), pan.y), "group view never overwrites MAIN viewport");
+        check(graph.navigateToBreadcrumbLevel(0) && graph.viewportPan.distance(pan) < .01f, "MAIN view restored after group");
+
+        graph.boxes[0]->setPos(1000000, 1000000);
+        graph.viewportPan.set(-800000, -800000);
+        check(graph.ensureBoxesVisible(area), "scattered graph is reframed");
+        check(area.inside(graph.canvasToScreen(ofVec2f(graph.boxes[0]->x, graph.boxes[0]->y))), "minimum zoom still shows output box");
+        graph.clear();
+        check(!graph.ensureBoxesVisible(area), "empty graph stays empty");
+        check(graph.tabZooms.empty() && graph.tabPans.empty(), "new graph discards old tab views");
+        ofLogNotice("viewport-test") << (passed ? "PASS" : "FAIL");
+        return passed;
+    }
     if(testMode && string(testMode)=="perf_graph_visual") return jp_perf_graph_visual_test::run(app);
     if(testMode&&string(testMode)=="disregula") {
         bool passed=true;

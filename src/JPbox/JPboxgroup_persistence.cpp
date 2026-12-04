@@ -6,6 +6,7 @@
 #include "jp_media.h"
 #include "jp_box_factory.h"
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <thread>
 #include <chrono>
@@ -89,6 +90,11 @@ ofXml JPboxgroup::snapshotXml()
 {
 	ofXml xml;
 	xml.appendChild("guipper_format").set(1);
+	// Saving while inside a group must retain MAIN's view, not the child's.
+	const bool savedMainView = isGroupViewActive() && !tabZooms.empty() && !tabPans.empty();
+	xml.appendChild("viewportZoom").set(savedMainView ? tabZooms[0] : viewportZoom);
+	xml.appendChild("viewportPanX").set(savedMainView ? tabPans[0].x : viewportPan.x);
+	xml.appendChild("viewportPanY").set(savedMainView ? tabPans[0].y : viewportPan.y);
 
 	auto activerender_save = xml.appendChild("activerender");
 	activerender_save.set(*activerender);
@@ -442,6 +448,16 @@ JPboxgroup::LoadResult JPboxgroup::commitPreparedSession(PreparedSession &candid
     finalQuickImageHistory.clear();
     finalQuickImageHistoryCursor = 0;
     *activerender = nextRender;
+	const auto zoom = xml.getChild("viewportZoom");
+	const auto panX = xml.getChild("viewportPanX");
+	const auto panY = xml.getChild("viewportPanY");
+	viewportZoom = zoom && std::isfinite(zoom.getFloatValue()) && zoom.getFloatValue() > 0
+		? ofClamp(zoom.getFloatValue(), 0.25f, 3.f) : 1.f;
+	viewportPan.set(panX && std::isfinite(panX.getFloatValue()) ? panX.getFloatValue() : 0.f,
+		panY && std::isfinite(panY.getFloatValue()) ? panY.getFloatValue() : 0.f);
+	tabZooms.assign(1, viewportZoom);
+	tabPans.assign(1, viewportPan);
+	viewportVisibilityPending = true;
 
 	// The old graph is gone. Do not arm a node fade with two identical inputs.
 	transition.setLerpValue(1.0f);
