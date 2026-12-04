@@ -28,7 +28,7 @@ class LinuxUpdateTests(unittest.TestCase):
             image=Path(folder)/'Guipper.AppImage';image.write_bytes(b'x'*2051)
             metadata=Path(folder)/'update.zsync';url='https://example.com/Guipper.AppImage'
             def write(size,digest):
-                metadata.write_text(f'Filename: {image.name}\nLength: {size}\nSHA-1: {digest}\nURL: {url}\n\n')
+                metadata.write_bytes(f'Filename: {image.name}\nLength: {size}\nSHA-1: {digest}\nURL: {url}\n\n'.encode())
             write(2051,hashlib.sha1(image.read_bytes()).hexdigest());signing.validate_zsync(image,metadata,url)
             write(2048,hashlib.sha1(image.read_bytes()[:2048]).hexdigest())
             with self.assertRaises(ValueError): signing.validate_zsync(image,metadata,url)
@@ -36,6 +36,6 @@ class LinuxUpdateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             image=Path(folder)/'Guipper.AppImage';image.write_bytes(b'test')
             metadata=Path(folder)/'update.zsync'
-            metadata.write_text(f'Filename: other.AppImage\nLength: 4\nSHA-1: {hashlib.sha1(b"test").hexdigest()}\nURL: https://example.com/a\n\n')
+            metadata.write_bytes(f'Filename: other.AppImage\nLength: 4\nSHA-1: {hashlib.sha1(b"test").hexdigest()}\nURL: https://example.com/a\n\n'.encode())
             with self.assertRaises(ValueError): signing.validate_zsync(image,metadata,'https://example.com/a')
 if __name__=='__main__': unittest.main()

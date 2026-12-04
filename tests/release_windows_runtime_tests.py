@@ -18,7 +18,7 @@ def pe(path, machine=0x8664):
 class WindowsRuntimeTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name); self.exe=self.root/'Guipper.exe'; pe(self.exe)
+        self.root=Path(self.temp.name).resolve(); self.exe=self.root/'Guipper.exe'; pe(self.exe)
         self.dll=self.root/'codec.dll'; pe(self.dll)
         self.notice=self.root/'LICENSE.txt'; self.notice.write_text('test notice')
         self.entry={'path':'codec.dll','sha256':hashlib.sha256(self.dll.read_bytes()).hexdigest(),
