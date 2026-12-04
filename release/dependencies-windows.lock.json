@@ -4,7 +4,7 @@
   "platform": "Windows x64",
   "addons": {
     "ofxNDI": {
-      "sha256_tree": "d6b73c17215dd66294f8d3a0597cedd0543fd94729a6c40b211718f89533192f"
+      "sha256_tree": "442f7406966b07d68596d89a4aab5a67a674ec1be906b62ef2c1c5f456f93e41"
     },
     "ofxMidi": {
       "sha256_tree": "f06c3b5a4d7c14128e537434b3c49347c32676e6b5ea76d8b476ece3384d356b"

@@ -1,0 +1,99 @@
+name: Windows installer
+on:
+  push:
+    branches: ['release/windows-*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a new Windows prerelease after package validation
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: of/apps/myApps/Guipper
+    steps:
+      - name: Preserve the bytes of hash-checked resources
+        working-directory: ${{ github.workspace }}
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v4
+        with:
+          path: of/apps/myApps/Guipper
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/guipper-windows-downloads
+          key: windows-sdk-${{ hashFiles('of/apps/myApps/Guipper/release/windows-build.lock.json') }}
+      - name: Prepare pinned SDK and reviewed runtime
+        run: |
+          $Sdk = "$env:GITHUB_WORKSPACE/of"
+          python scripts/release/bootstrap-windows.py --of-root $Sdk --cache "$env:RUNNER_TEMP/guipper-windows-downloads"
+          if ($LASTEXITCODE -ne 0) { throw 'Windows SDK preparation failed' }
+          "GUIPPER_WINSPARKLE_SDK=$Sdk/WinSparkle" >> $env:GITHUB_ENV
+          "GUIPPER_WINDOWS_RUNTIME_ROOT=$Sdk/windows-runtime" >> $env:GITHUB_ENV
+          "ISCC=${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" >> $env:GITHUB_ENV
+          # Match the v143 compiler family used by the reviewed app-local CRT.
+          "VCToolsVersion=14.44.35207" >> $env:GITHUB_ENV
+      - name: Release packaging regressions
+        run: python -m unittest discover -s tests -p 'release_*_tests.py'
+      - name: Compile Guipper Release x64
+        run: ./scripts/release/build-windows.ps1
+      - name: Build and verify the installer
+        run: |
+          ./scripts/release/package-windows.ps1
+          $Version = (Get-Content VERSION).Trim()
+          $Installer = "dist/Guipper-$Version-windows-x64.exe"
+          python scripts/release/test-windows-package.py --installer $Installer --stage dist/windows --output "$env:RUNNER_TEMP/guipper-install-check" | Tee-Object -FilePath dist/windows-package-test.json
+          if ($LASTEXITCODE -ne 0) { throw 'Installer validation failed' }
+          $Hash = (Get-FileHash $Installer -Algorithm SHA256).Hash.ToLower()
+          "$Hash  Guipper-$Version-windows-x64.exe" | Set-Content -Encoding utf8NoBOM dist/SHA256SUMS.txt
+          Copy-Item VERSION dist/VERSION
+          Copy-Item release/NOTES_WINDOWS_BETA8.md dist/RELEASE_NOTES.md
+          Copy-Item release/windows-build.lock.json dist/windows-build.lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            of/apps/myApps/Guipper/dist/*.exe
+            of/apps/myApps/Guipper/dist/*.txt
+            of/apps/myApps/Guipper/dist/*.json
+            of/apps/myApps/Guipper/dist/VERSION
+            of/apps/myApps/Guipper/dist/RELEASE_NOTES.md
+          if-no-files-found: error
+  publish:
+    needs: windows
+    if: github.event_name == 'push' || inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: package
+      - name: Publish immutable Windows prerelease
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          version="$(tr -d '\r\n' < VERSION)"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release already exists; choose a new version instead of replacing it."
+            exit 1
+          fi
+          gh release create "v$version" ./*.exe SHA256SUMS.txt windows-package-test.json windows-build.lock.json \
+            --target "$RELEASE_COMMIT" --prerelease --title "Guipper $version — Windows x64" \
+            --notes-file RELEASE_NOTES.md

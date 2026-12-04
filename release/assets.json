@@ -63,7 +63,7 @@
     },
     {
       "path": "shaders/private/pointercloud.vert",
-      "sha256": "587d12c3465cf3ec0bd7393f6b8ec16b72afd96675114cd23bf82d61d2680123",
+      "sha256": "b39f44bdb2952d8fba028c6d939e40572b38e2daabd569518bc2099931ff9dd8",
       "license": "MIT",
       "source": "Guipper repository"
     },

@@ -5,6 +5,29 @@ El manifiesto `windows-runtime.json` contiene DLLs y avisos revisados con SHA256
 Ver [resultados y límites](../mds/PRUEBA_BETA6_WINDOWS_2026-09-18.md).
 NDI es opcional y requiere instalar el runtime NDI 6 por separado; no se redistribuye.
 
+## Instalador en GitHub Actions
+
+`windows-installer.yml` permite compilar en `windows-2022` sin un runner propio.
+La preparación descarga openFrameworks, ofxNDI, ofxMidi y WinSparkle desde URLs
+fijadas con SHA256 en `windows-build.lock.json`. El árbol de addons se contrasta
+también con `dependencies-windows.lock.json`.
+
+El runtime app-local y sus avisos se recuperan exclusivamente del instalador
+inmutable beta.7, comprobando de nuevo cada hash de `windows-runtime.json`.
+El compilador se fija a MSVC 14.44.35207. No se incluyen DLLs de System32 ni
+el runtime NDI. El paquete usa la misma allowlist de recursos que las releases
+anteriores; no copia composiciones del checkout.
+
+Un push a una rama `release/windows-*` compila, prueba el empaquetado y publica
+una nueva prerelease con instalador y SHA256. La ejecución manual solo publica
+si se activa `publish`. Antes de usarlo, actualizar VERSION, `jp_version.h`,
+CHANGELOG y las notas de la versión en el workflow. Una release existente no
+se reemplaza y los canales de actualización automática no se modifican.
+
+La comprobación automática instala y desinstala en un directorio temporal y
+compara los archivos con el staging. No equivale a probar GPU, cámaras o NDI
+en una computadora Windows real; esos límites deben figurar en las notas.
+
 ## Actualizaciones Windows
 
 Usar WinSparkle 0.9.4, cuyo archivo oficial y SHA256 figuran en

@@ -7,6 +7,13 @@ límites se registran por separado en `mds/PRUEBA_*.md`.
 
 ## Sin publicar
 
+## [0.1.0-beta.8](https://github.com/guipper/Guipper/releases/tag/v0.1.0-beta.8) — 2026-12-04
+
+- Nuevo instalador Windows x64 generado en GitHub Actions con SDK y runtime verificados. Descarga manual; los canales automáticos conservan su versión publicada.
+- Selector de señales NDI por nombre, búsqueda, persistencia y undo/redo; corregida la inicialización del nombre del emisor.
+- CUE prepara apertura y aplicación de cambios progresivamente; IMPORT refresca el catálogo en segundo plano. Mejoras de actualización del grafo y detección de cambios en shaders.
+- Las composiciones conservan el encuadre y recuperan una vista visible si todas las cajas quedaron fuera de pantalla. Fullscreen Linux solicita el modo real al sistema.
+
 - Seguimiento de manos y cuerpo en Windows: el panel ya lista la cámara RGB integrada de la notebook además de Kinect, y funciona con Kinect Azure. La captura real de Seguimiento estaba compilada solo para Linux, así que en Windows el vínculo quedaba en "Captura no disponible en esta plataforma" y la lista de cámaras salía vacía. Ahora el proceso MediaPipe se lanza con `CreateProcess` sobre el mismo `worker.py` y el mismo protocolo, la cámara de PC se comparte con CAMARITA (un solo grabber por dispositivo, abierto y actualizado en el hilo de render) y el panel indica qué backend de Kinect está usando (`Azure Kinect` o `Kinect v2`), deshabilitando la fuente si el perfil apunta al que este equipo no puede abrir. El runtime se instala con `scripts\install_hand_tracking_windows.ps1` (Python 3.12, modelos verificados con SHA-256) en `%LOCALAPPDATA%\Guipper\hand-tracking`.
 
 - Live output en Windows: el fullscreen abre en el monitor elegido, no en el principal. OF colocaba la ventana de salida dividiendo las coordenadas de pantalla por la escala del panel principal (150% en la notebook), así que la ventana caía sobre la pantalla 1 y el fullscreen la seguía; ahora se posiciona con GLFW sobre el monitor elegido, en fullscreen y en modo ventana, y la posición que se guarda ya está en coordenadas de pantalla. Con dos monitores del mismo modelo el monitor se resuelve por índice, no por nombre.

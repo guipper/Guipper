@@ -1,0 +1,26 @@
+{
+  "openframeworks": {
+    "url": "https://github.com/openframeworks/openFrameworks/releases/download/0.12.1/of_v0.12.1_vs_release.zip",
+    "sha256": "85d780cb01e9f5cd9f4fd06d9230413151e07cf14da0006e061b9f704d38dfdd",
+    "prefix": "of_v0.12.1_vs_release/"
+  },
+  "ofxNDI": {
+    "url": "https://codeload.github.com/leadedge/ofxNDI/zip/4ec8db0362d39a0082589c894592d1c131e18c82",
+    "sha256": "a822873bce1252251606f670f3331f4c6d2f7de00eb0d073798942ac4a6a3661",
+    "prefix": "ofxNDI-4ec8db0362d39a0082589c894592d1c131e18c82/"
+  },
+  "ofxMidi": {
+    "url": "https://codeload.github.com/danomatika/ofxMidi/zip/735f00ead8d043d3c9a399196c3abf8795bed827",
+    "sha256": "d0a859c41936282c3154e518eae787107fc2530fd1205849bbeaa79d8ded263f",
+    "prefix": "ofxMidi-735f00ead8d043d3c9a399196c3abf8795bed827/"
+  },
+  "WinSparkle": {
+    "url": "https://github.com/vslavik/winsparkle/releases/download/v0.9.4/WinSparkle-0.9.4.zip",
+    "sha256": "6037df37fc263bd1650a1c4949681a9d40ffe991d01f35892a406cb5d103c976",
+    "prefix": "WinSparkle-0.9.4/"
+  },
+  "previous_runtime": {
+    "url": "https://github.com/guipper/Guipper/releases/download/v0.1.0-beta.7/Guipper-0.1.0-beta.7-windows-x64.exe",
+    "sha256": "7a17e68058f44f5ae16e47a768f6cec2e5533ac11bafc49dce7ab75f16d1360f"
+  }
+}
