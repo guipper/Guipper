@@ -76,3 +76,9 @@ tests/appimage_backend_tests
 /tests/record3d_protocol_tests
 /tests/depth_filter_tests
 /tests/phone_pose_tests
+
+# Performance regression executables
+/tests/perf_tests
+/tests/import_catalog_tests
+/tests/shader_watch_tests
+/tests/graph_index_tests

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <unordered_map>
 #include "../JPutils/jp_perf.h"
+#include "../JPutils/jp_graph_index.h"
 
 // Cue drafts, apply/cancel and synchronization of nested presets.
 // The owning graph remains JPboxgroup: draft links borrow live FBOs and must
@@ -2347,6 +2348,8 @@ void JPboxgroup::updateCueDraftGraphNow()
     jp_perf::Scope profile("cue.render");
 	vector<JPbox *> &target = getCueTargetBoxes();
 	vector<bool> required(cueState.draftBoxes.size(), false);
+    const auto sourceIndices = jp_graph_index::firstIndices<ofFbo*>(cueState.draftBoxes,
+        [](JPbox *box) { return &box->fbo; });
 	std::function<void(int)> markDraftDependencies = [&](int index)
 	{
 		if (index < 0 || index >= (int)cueState.draftBoxes.size() ||
@@ -2360,27 +2363,15 @@ void JPboxgroup::updateCueDraftGraphNow()
 		{
 			if (!consumer->fbohandlergroup.getisPointerSet(inlet)) continue;
 			ofFbo *input = consumer->fbohandlergroup.getFboPointerReference(inlet);
-			for (int source = 0; source < (int)cueState.draftBoxes.size(); ++source)
-			{
-				JPbox *candidate = cueState.draftBoxes[source];
-				if (candidate != nullptr && &candidate->fbo == input)
-				{
-					markDraftDependencies(source);
-					break;
-				}
-			}
+            const auto source = sourceIndices.find(input);
+            if (source != sourceIndices.end()) markDraftDependencies(source->second);
 		}
 	};
 	auto markDraftBox = [&](JPbox *box)
 	{
-		for (int i = 0; box != nullptr && i < (int)cueState.draftBoxes.size(); ++i)
-		{
-			if (cueState.draftBoxes[i] == box)
-			{
-				markDraftDependencies(i);
-				break;
-			}
-		}
+        if (!box) return;
+        const auto source = sourceIndices.find(&box->fbo);
+        if (source != sourceIndices.end()) markDraftDependencies(source->second);
 	};
 	markDraftBox(cueState.draftOutputBox);
 	markDraftBox(getCuePreviewBox());

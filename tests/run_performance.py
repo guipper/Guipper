@@ -37,7 +37,8 @@ def main():
     manifest = {"binary": str(binary), "sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
                 "seconds": args.seconds, "warmup": args.warmup, "repeat": args.repeat,
                 "actions": args.actions, "scenes": args.scene or SCENES,
-                "full_protocol": args.seconds >= 300 and args.warmup >= 30 and args.repeat >= 3,
+                "full_protocol": (args.seconds >= 300 and args.warmup >= 30 and args.repeat >= 3
+                                  and set(args.scene or SCENES) == set(SCENES) and args.actions == "panels"),
                 "gpu_env": {k: os.environ.get(k) for k in ["__NV_PRIME_RENDER_OFFLOAD", "__GLX_VENDOR_LIBRARY_NAME", "DISPLAY"]}}
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2))
     for scene in args.scene or SCENES:

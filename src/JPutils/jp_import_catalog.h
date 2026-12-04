@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -60,6 +61,25 @@ inline void hashCombine(uint64_t& h, const std::string& v) {
     for(unsigned char c:v) {h^=c;h*=1099511628211ull;}
     h^=0xff;h*=1099511628211ull;
 }
+template<typename Integer>
+std::string integerDecimal(Integer value) {
+    // libc++ uses a 128-bit file-clock representation on macOS. to_string
+    // has no overload for it; narrowing it would lose change information.
+    // Work on signed remainders so the minimum signed value is safe too.
+    static_assert(std::numeric_limits<Integer>::is_integer,"integer clock representation required");
+    bool negative=false;
+    if constexpr(std::numeric_limits<Integer>::is_signed)negative=value<Integer(0);
+    std::string result;
+    do {
+        int digit=static_cast<int>(value%Integer(10));
+        if(digit<0)digit=-digit;
+        result.push_back(static_cast<char>('0'+digit));
+        value/=Integer(10);
+    } while(value!=Integer(0));
+    if(negative)result.push_back('-');
+    std::reverse(result.begin(),result.end());
+    return result;
+}
 class Cache {
     struct File {
         fs::file_time_type modified{};
@@ -83,7 +103,7 @@ public:
         if(error) {file.valid=false;file.bytes.clear();hashCombine(fingerprint,"absent");return nullptr;}
         const auto size=fs::file_size(path,error);
         if(error) {file.valid=false;file.bytes.clear();hashCombine(fingerprint,"unreadable");return nullptr;}
-        hashCombine(fingerprint,std::to_string(modified.time_since_epoch().count()));
+        hashCombine(fingerprint,integerDecimal(modified.time_since_epoch().count()));
         hashCombine(fingerprint,std::to_string(size));
         if(!file.valid || file.modified!=modified || file.size!=size) {
             std::ifstream stream(path,std::ios::binary);

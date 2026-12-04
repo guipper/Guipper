@@ -1,8 +1,9 @@
 
 #include "defines.h"
 #include "jp_box.h"
-#include "../JPutils/jp_perf.h"
 #include "../ofApp.h"
+#include "../JPutils/jp_graph_index.h"
+#include "../JPutils/jp_perf.h"
 
 namespace
 {
@@ -27,6 +28,8 @@ void apply(const std::vector<JPbox *> &boxes,
 	jp_perf::Scope profile("graph.schedule");
 	const int boxCount = (int)boxes.size();
 	std::vector<bool> fullRate(boxCount, forceFullRate);
+	const auto sourceIndices = forceFullRate ? std::unordered_map<ofFbo*, int>{} :
+		jp_graph_index::firstIndices<ofFbo*>(boxes, [](JPbox* box) { return &box->fbo; });
 
 	std::function<void(int)> mark = [&](int index)
 	{
@@ -40,14 +43,8 @@ void apply(const std::vector<JPbox *> &boxes,
 			if (!consumer->fbohandlergroup.getisPointerSet(inlet)) continue;
 			ofFbo *input =
 				consumer->fbohandlergroup.getFboPointerReference(inlet);
-			for (int source = 0; source < boxCount; ++source)
-			{
-				if (boxes[source] != nullptr && &boxes[source]->fbo == input)
-				{
-					mark(source);
-					break;
-				}
-			}
+			const auto source = sourceIndices.find(input);
+			if (source != sourceIndices.end()) mark(source->second);
 		}
 	};
 

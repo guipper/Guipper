@@ -14,6 +14,17 @@ static const Entry* find(const Result& r,const std::string& path) {
     return nullptr;
 }
 int main() {
+    assert(integerDecimal(0)=="0");
+    assert(integerDecimal(-123)=="-123");
+    assert(integerDecimal(std::numeric_limits<int64_t>::min())=="-9223372036854775808");
+    assert(integerDecimal(std::numeric_limits<uint64_t>::max())=="18446744073709551615");
+#if defined(__SIZEOF_INT128__)
+    const __int128 wide=(static_cast<__int128>(1)<<100)+123;
+    assert(integerDecimal(wide)=="1267650600228229401496703205499");
+    assert(integerDecimal(-wide)=="-1267650600228229401496703205499");
+    const __int128 halfMinimum=-(static_cast<__int128>(1)<<126);
+    assert(integerDecimal(halfMinimum+halfMinimum)=="-170141183460469231731687303715884105728");
+#endif
     const auto root=fs::temp_directory_path()/("guipper-import-test-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     Request request;request.data=root/"profile";request.bundle=root/"bundle";request.config=root/"config";
     const std::string path="shaders/generative/a.frag";

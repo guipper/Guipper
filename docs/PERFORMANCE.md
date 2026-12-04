@@ -12,8 +12,9 @@ escribe el informe al cerrar normalmente Guipper. Sin esta variable ni
 
 El informe contiene CPU de update/draw/grafo, eventos de apertura/cierre,
 preparación y liberación de CUE, biblioteca IMPORT, recuperación, planificación
-y conexiones. Incluye p50/p95/p99, máximo, media, muestras y cuadros superiores a
-33 y 100 ms. Los percentiles usan las últimas 32768 muestras de cada métrica;
+y conexiones. Incluye p50/p95/p99, máximo, media y muestras superiores a
+33 y 100 ms; en `frame.interval` estas últimas cuentan cuadros. Los percentiles
+usan las últimas 32768 muestras de cada métrica;
 conteos, media y máximo abarcan toda la medición. Hay un máximo de 96 métricas.
 
 `frame.interval` mide tiempo entre comienzos de update, incluyendo callbacks,
@@ -36,6 +37,7 @@ o carga GPU concurrente. Mantener la misma GPU, alimentación y configuración.
 ```sh
 python3 tests/run_performance.py --binary /ruta/baseline/Guipper --output /tmp/perf-before
 python3 tests/run_performance.py --binary /ruta/optimized/Guipper --output /tmp/perf-after
+python3 tests/summarize_performance.py --before /tmp/perf-before --after /tmp/perf-after --output /tmp/perf-comparison
 ```
 
 El script copia recursos y ejecutable, crea un perfil temporal y no consulta ni
@@ -55,6 +57,13 @@ manifiesto la identifica como protocolo incompleto. `--actions idle` sirve para
 comparar la misma composición sin alternar paneles. Una compilación o un smoke
 test no demuestran estabilidad durante una sesión completa.
 
+El comparador verifica informes, duración, resolución, contexto gráfico y
+eventos reales de las cuatro escenas. Publica todas las repeticiones y la
+mediana y rango de sus percentiles; distingue el callback de los tres cuadros
+posteriores. Los intervalos cercanos son asociaciones temporales, no pruebas
+de causalidad. Un protocolo incompleto no obtiene aprobación. Las pruebas del
+comparador se ejecutan con `python3 tests/performance_summary_tests.py`.
+
 ## Ciclo de vida
 
 CUE aparece como **Preparando CUE**. Durante ese estado no permite editar ni
@@ -66,17 +75,21 @@ puede crecer en dibujos PAINT muy grandes.
 
 Los grupos se clonan desde memoria y los programas enlazados se reutilizan;
 texturas y estado de feedback del borrador son independientes. Cerrar retira
-inmediatamente los consumidores y las referencias del inspector, antes de
-destruir progresivamente los recursos en el hilo de render. Cambiar de escena
-invalida la preparación anterior. Aplicar conserva su comportamiento previo y
-todavía puede asignar una copia de la escena saliente para la transición.
+inmediatamente el borrador del render y las referencias del inspector; las
+fuentes que implementan desactivación liberan su participación en captura en
+ese momento. Los demás recursos se cierran al procesar la liberación diferida
+en el hilo de render. Cambiar de escena invalida la preparación anterior.
+Aplicar y las reconstrucciones internas conservan su comportamiento síncrono;
+Aplicar todavía puede asignar una copia de la escena saliente para la transición.
 
 IMPORT muestra su último catálogo y lo actualiza en un worker. Las solicitudes
 se agrupan; resultados de generaciones anteriores se descartan. Conserva
 búsqueda, scroll, selección, carpetas y previsualización. La primera apertura
 muestra carga hasta recibir el catálogo. Seleccionar una nueva previsualización
 todavía puede compilar recursos GL; se mide como una operación distinta del
-toggle. La previsualización oculta deja de renderizar y participar en capturas.
+toggle. Al ocultarse, la previsualización deja de renderizar y solicita
+desactivar sus fuentes de captura. Las fuentes que no implementan desactivación
+individual liberan sus recursos cuando se retira la previsualización.
 
 La detección de cambios de shaders comparte consultas por ruta cada 250 ms.
 Guardar desde el editor despierta al worker. Recargar sigue ocurriendo en render

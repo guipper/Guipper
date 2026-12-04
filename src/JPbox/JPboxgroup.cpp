@@ -1,5 +1,3 @@
-#include "../JPutils/jp_perf.h"
-#include "../JPutils/jp_shader_watch.h"
 #include "../JPgui/jp_hand_panel.h"
 #include "../JPutils/jp_text_input.h"
 #include "jp_media_time.h"
@@ -13,6 +11,9 @@
 #include "jp_box_text.h"
 #include "jp_box_analogcolor.h"
 #include "../JPutils/jp_textwrap.h"
+#include "../JPutils/jp_shader_watch.h"
+#include "../JPutils/jp_graph_index.h"
+#include "../JPutils/jp_perf.h"
 #include "../JPutils/jp_parameter_xml.h"
 #include "../JPutils/jp_pointer.h"
 #include "../JPutils/jp_audio.h"
@@ -39,6 +40,41 @@ namespace
 		return std::chrono::duration<float, std::milli>(
 			ProfileClock::now() - start).count();
 	}
+
+    // A name can belong to more than one source in imported graphs. Index
+    // destinations, not sources, to preserve every match and exact draw order.
+    void drawIndexedConnections(const std::vector<JPbox*>& displayed,
+                                const std::vector<JPbox*>& linked,
+                                JPbox_preset* exposedOwner = nullptr)
+    {
+        jp_perf::Scope profile("graph.connections");
+        const auto connections = jp_graph_index::connections(static_cast<int>(displayed.size()),
+            [&](int target) { return displayed[target] ? displayed[target]->fbohandlergroup.getSize() : 0; },
+            [&](int target, int inlet) -> std::optional<std::string> {
+                auto* source = linked[target];
+                if (!source || inlet >= source->fbohandlergroup.getSize()) return std::nullopt;
+                if (exposedOwner && exposedOwner->isExposedTextureInputTarget(source->name,
+                    source->fbohandlergroup.getName(inlet))) return std::nullopt;
+                return source->fbohandlergroup.getFboName(inlet);
+            });
+        for (int source = static_cast<int>(displayed.size()) - 1; source >= 0; --source) {
+            auto* node = displayed[source];
+            if (!node) continue;
+            const auto found = connections.find(node->name);
+            if (found == connections.end()) continue;
+            for (const auto& connection : found->second) {
+                auto* target = displayed[connection.first];
+                const int inlet = connection.second;
+                const float x = target->fbohandlergroup.getPosX(inlet);
+                const float y = target->fbohandlergroup.getPosY(inlet);
+                node->triangleangle = node->outletActiveFlag ?
+                    atan2(JPdragobject::getMouseY() - node->outlet_y,
+                          JPdragobject::getMouseX() - node->outlet_x) :
+                    atan2(y - node->outlet_y, x - node->outlet_x);
+                ofDrawLine(x, y, node->outlet_x + node->outlet_size / 2, node->outlet_y);
+            }
+        }
+    }
 
 	string mediaTimeLabel(double seconds)
 	{
@@ -639,54 +675,13 @@ void JPboxgroup::draw(bool showInspector)
 	// Draw connections (main view uses the dedicated function, group view draws inline)
 	if (isGroupViewActive())
 	{
-		JPbox_preset *linkOwnerPreset = cueTargetsCurrentView()
-			? getDraftPresetForCurrentView()
-			: getActivePreset();
-		ofSetLineWidth(2);
-		for (int i = (int)activeBoxes.size() - 1; i >= 0; i--)
-		{
-			for (int k = (int)activeBoxes.size() - 1; k >= 0; k--)
-			{
-				// During a cue on this group, draw the draft's staged links.
-				JPbox *linkSrcK = activeBoxes[k];
-				if (cueTargetsCurrentView()) {
-					JPbox *dk = getCueDraftBoxForRealIndex(k);
-					if (dk != nullptr) linkSrcK = dk;
-				}
-				for (int l = activeBoxes[k]->fbohandlergroup.getSize() - 1; l >= 0; l--)
-				{
-					if (linkOwnerPreset != nullptr &&
-						l < linkSrcK->fbohandlergroup.getSize() &&
-						linkOwnerPreset->isExposedTextureInputTarget(
-							linkSrcK->name,
-							linkSrcK->fbohandlergroup.getName(l)))
-					{
-						continue;
-					}
-					if (l < linkSrcK->fbohandlergroup.getSize() &&
-						linkSrcK->fbohandlergroup.getFboName(l) == activeBoxes[i]->name)
-					{
-						if (activeBoxes[i]->outletActiveFlag) {
-							activeBoxes[i]->triangleangle = atan2(JPdragobject::getMouseY() - activeBoxes[i]->outlet_y,
-								JPdragobject::getMouseX() - activeBoxes[i]->outlet_x);
-						}
-						else {
-							if (activeBoxes[k]->fbohandlergroup.getSize() > 0) {
-								activeBoxes[i]->triangleangle = atan2(activeBoxes[k]->fbohandlergroup.getPosY(l) - activeBoxes[i]->outlet_y,
-									activeBoxes[k]->fbohandlergroup.getPosX(l) - activeBoxes[i]->outlet_x);
-							}
-							else {
-								activeBoxes[i]->triangleangle = atan2(JPdragobject::getMouseY() - activeBoxes[i]->outlet_y,
-									JPdragobject::getMouseX() - activeBoxes[i]->outlet_x);
-							}
-						}
-						ofDrawLine(activeBoxes[k]->fbohandlergroup.getPosX(l),
-							activeBoxes[k]->fbohandlergroup.getPosY(l),
-							activeBoxes[i]->outlet_x + activeBoxes[i]->outlet_size / 2, activeBoxes[i]->outlet_y);
-					}
-				}
-			}
-		}
+        const bool staged = cueTargetsCurrentView();
+        JPbox_preset* linkOwnerPreset = staged ? getDraftPresetForCurrentView() : getActivePreset();
+        std::vector<JPbox*> linkSources = activeBoxes;
+        if (staged) for (int target = 0; target < static_cast<int>(activeBoxes.size()); ++target)
+            if (auto* draft = getCueDraftBoxForRealIndex(target)) linkSources[target] = draft;
+        ofSetLineWidth(2);
+        drawIndexedConnections(activeBoxes, linkSources, linkOwnerPreset);
 	}
 	else
 	{
@@ -4006,58 +4001,12 @@ void JPboxgroup::draw_paramswindow()
 }
 void JPboxgroup::draw_conections()
 {
-    jp_perf::Scope profile("graph.connections");
-	// DRAW CONECTIONS :
-	ofSetLineWidth(2);
-	for (int i = boxes.size() - 1; i >= 0; i--)
-	{
-		for (int k = boxes.size() - 1; k >= 0; k--)
-		{
-			// During a cue, connections are staged on the draft clone. Draw the
-			// draft's links so connections made while cueing are visible; the
-			// node positions still come from the real boxes shown in the grid.
-			JPbox *linkSrcK = boxes[k];
-			if (cueTargetsCurrentView())
-			{
-				JPbox *dk = getCueDraftBoxForRealIndex(k);
-				if (dk != nullptr) linkSrcK = dk;
-			}
-			for (int l = boxes[k]->fbohandlergroup.getSize() - 1; l >= 0; l--)
-			{
-				if (l < linkSrcK->fbohandlergroup.getSize() &&
-					linkSrcK->fbohandlergroup.getFboName(l) ==
-					boxes[i]->name)
-				{
-
-					
-
-					// boxes[i]->triangleangle+= 1;
-
-					//Es muy caro llamar atan2 todos los frames por todas las cajitas? 
-					//Creo que hay una manera de optimizar este codigo
-					if (boxes[i]->outletActiveFlag) {
-						boxes[i]->triangleangle = atan2(JPdragobject::getMouseY() - boxes[i]->outlet_y,
-						JPdragobject::getMouseX() - boxes[i]->outlet_x);
-					}else{
-						if(boxes[k]->fbohandlergroup.getSize() > 0){
-							boxes[i]->triangleangle = atan2(boxes[k]->fbohandlergroup.getPosY(l) - boxes[i]->outlet_y,
-							boxes[k]->fbohandlergroup.getPosX(l) - boxes[i]->outlet_x);
-						}else {
-							boxes[i]->triangleangle = atan2(JPdragobject::getMouseY() - boxes[i]->outlet_y,
-								JPdragobject::getMouseX() - boxes[i]->outlet_x);
-						}
-					}
-
-					ofDrawLine(boxes[k]->fbohandlergroup.getPosX(l),
-						boxes[k]->fbohandlergroup.getPosY(l),
-						boxes[i]->outlet_x + boxes[i]->outlet_size / 2, boxes[i]->outlet_y);
-				}
-				else
-				{
-				}
-			}
-		}
-	}
+    std::vector<JPbox*> linkSources = boxes;
+    if (cueTargetsCurrentView())
+        for (int target = 0; target < static_cast<int>(boxes.size()); ++target)
+            if (auto* draft = getCueDraftBoxForRealIndex(target)) linkSources[target] = draft;
+    ofSetLineWidth(2);
+    drawIndexedConnections(boxes, linkSources);
 }
 void JPboxgroup::update(){
     {
