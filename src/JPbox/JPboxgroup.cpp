@@ -360,6 +360,7 @@ JPboxgroup::~JPboxgroup()
 {
 	outgoingScene.reset();
 	clearCue();
+    cueRetirement.flush();
 }
 
 ofVec2f JPboxgroup::screenToCanvas(const ofVec2f &screen) const
@@ -746,6 +747,11 @@ void JPboxgroup::draw(bool showInspector)
 			activeBoxes[i]->onoff.activable2 = true;
 		}
 
+		if (cueBlocksEdits()) {
+            activeBoxes[i]->bypass.activable2 = false;
+            activeBoxes[i]->onoff.activable2 = false;
+        }
+
 		// Cue draft overlay — shown whenever the cue targets the current graph
 		// (main graph or the active preset in group view).
 		const bool cueStagesVisibleNodes = isCueDraftMode() &&
@@ -907,6 +913,36 @@ void JPboxgroup::draw(bool showInspector)
 }
 void JPboxgroup::drawCuePreview()
 {
+    if (cueBlocksEdits()) {
+        clampCuePanelLayout();
+        ofPushStyle();
+        ofSetRectMode(OF_RECTMODE_CORNER);
+        ofSetColor(COL_BG_TAB, 230);
+        ofDrawRectRounded(cuePanelX, cuePanelY, cuePanelW, cuePanelH, 6);
+        ofSetColor(COL_BG_PANEL, 235);
+        ofDrawRectRounded(cuePanelX, cuePanelY, cuePanelW, 30, 6);
+        ofNoFill(); ofSetLineWidth(2); ofSetColor(COL_ACCENT_GOLD, 230);
+        ofDrawRectRounded(cuePanelX, cuePanelY, cuePanelW, cuePanelH, 6);
+        ofFill();
+        jp_constants::p_font.drawString(isCuePreparing() ? "Preparando CUE" : "CUE no disponible",
+            cuePanelX + 12, cuePanelY + 21);
+        const float closeX = cuePanelX + cuePanelW - 30;
+        ofDrawLine(closeX + 4, cuePanelY + 10, closeX + 14, cuePanelY + 20);
+        ofDrawLine(closeX + 14, cuePanelY + 10, closeX + 4, cuePanelY + 20);
+        ofSetColor(COL_TEXT_SECONDARY);
+        jp_constants::p_font.drawString(isCuePreparing() ? "La salida sigue en vivo" : "Cerra CUE y volve a abrirlo",
+            cuePanelX + 12, cuePanelY + 58);
+        if (isCuePreparing()) {
+            const float total = std::max<size_t>(1, cueBuildNodes.size());
+            float stage = float(int(cueBuildStage));
+            float fraction = (stage + std::min(1.f, cueBuildCursor / total)) / 5.f;
+            ofSetColor(COL_BG_PANEL); ofDrawRectangle(cuePanelX + 12, cuePanelY + 76, cuePanelW - 24, 4);
+            ofSetColor(COL_ACCENT_GOLD); ofDrawRectangle(cuePanelX + 12, cuePanelY + 76, (cuePanelW - 24) * fraction, 4);
+        } else jp_tooltip::draw(cueBuildError, cuePanelX, cuePanelY, cuePanelW, cuePanelH);
+        jp_tooltip::draw("Close cue preview", closeX, cuePanelY + 6, 18, 18);
+        ofPopStyle();
+        return;
+    }
 	JPbox *previewBox = getCuePreviewBox();
 	if (previewBox == nullptr)
 	{
@@ -4118,7 +4154,7 @@ void JPboxgroup::update(){
 				}
 				// Handle box grabbing for sub-boxes
 				if (ofGetMousePressed() && !viewportPanning &&
-					!inspectorOwnsPointer){
+					!inspectorOwnsPointer && !cueBlocksEdits()){
 					JPdragobject::setMouseOverride(canvasMouse);
 					if (preset->boxes[i]->mouseOverOutlet() && !ouletagarrado && !shaderboxagarrado){
 						preset->boxes[i]->activeFlag = false;
@@ -4227,7 +4263,7 @@ void JPboxgroup::update(){
 
 		// PARA AGARRAR LAS CAJITAS :
 		if (ofGetMousePressed() && !draw_SelectionRect && !viewportPanning &&
-			!inspectorOwnsPointer){
+			!inspectorOwnsPointer && !cueBlocksEdits()){
 			JPdragobject::setMouseOverride(canvasMouse);
 			if (boxes[i]->mouseOverOutlet() && !ouletagarrado && !shaderboxagarrado){
 				boxes[i]->activeFlag = false;
@@ -4293,10 +4329,7 @@ void JPboxgroup::update(){
 	processPendingCueRebuild();
 	processPendingCueApply();
 	profileStageStart = ProfileClock::now();
-	if (isCueDraftMode())
-	{
-		updateCueDraftGraph();
-	}
+    advanceCueWork();
 	if (profilingEnabled)
 	{
 		float unusedPeak = 0.0f;
@@ -4761,6 +4794,7 @@ void JPboxgroup::setinspectorsetactiveparams()
 }
 void JPboxgroup::update_mouseDragged(int mousebutton)
 {
+    if (cueBlocksEdits()) return;
 	ofVec2f screenMouse(ofGetMouseX(), ofGetMouseY());
 	if (mousebutton == OF_MOUSE_BUTTON_LEFT && finalOverlayOpacityDragging)
 	{
@@ -5041,6 +5075,11 @@ bool JPboxgroup::handleMediaInspectorClick(int mouseButton)
 }
 void JPboxgroup::update_mousePressed(int mouseButton)
 {
+    if (cueBlocksEdits()) {
+        inspectorOwnsPointer = true;
+        JPdragobject::notePressOriginCanvas(-1000000.f, -1000000.f);
+        return;
+    }
 	////SET OPEN GUI NUMBER :
 	ofVec2f canvasMouse = screenToCanvas(ofVec2f(ofGetMouseX(), ofGetMouseY()));
 	// Box headers hit-test in canvas space, so the press origin the controls
@@ -5615,6 +5654,12 @@ void JPboxgroup::update_mousePressed(int mouseButton)
 }
 void JPboxgroup::update_mouseReleased(int mouseButton)
 {
+    if (cueBlocksEdits()) {
+        inspectorOwnsPointer = false;
+        shaderboxagarrado = ouletagarrado = draw_SelectionRect = false;
+        cualestaagarrado = outlet_cualestaagarrado = -1;
+        return;
+    }
 	// Release pointer capture before clearing the individual drag states. A
 	// following press can then choose its owning surface from its own origin.
 	inspectorOwnsPointer = false;
@@ -5748,10 +5793,20 @@ void JPboxgroup::update_mouseReleased(int mouseButton)
 }
 bool JPboxgroup::update_cueMousePressed(int mouseButton)
 {
-	if (mouseButton != OF_MOUSE_BUTTON_LEFT || getCuePreviewBox() == nullptr)
+	if (mouseButton != OF_MOUSE_BUTTON_LEFT || !hasCue())
 	{
 		return false;
 	}
+
+    if (cueBlocksEdits()) {
+        if (mouseOverCueCloseIcon()) clearCue();
+        else if (mouseOverCueHeader()) {
+            cuePanelDragging = true;
+            cuePanelDragStartMouse.set(ofGetMouseX(), ofGetMouseY());
+            cuePanelDragStartPos.set(cuePanelX, cuePanelY);
+        }
+        return true;
+    }
 
 	if (mouseOverCueApplyIcon())
 	{
@@ -7956,7 +8011,7 @@ ofRectangle JPboxgroup::getInspectorBounds() const
 ofRectangle JPboxgroup::getCuePanelBounds()
 {
 	// Same predicate JPboxgroup::draw() uses to decide whether to paint it.
-	if (getCuePreviewBox() == nullptr) return ofRectangle();
+	if (!hasCue()) return ofRectangle();
 	return ofRectangle(cuePanelX, cuePanelY, cuePanelW, cuePanelH);
 }
 

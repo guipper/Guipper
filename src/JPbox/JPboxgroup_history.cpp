@@ -1033,6 +1033,7 @@ void JPboxgroup::destroyDetachedBox(JPGraphDetachedBox &detached)
 	JPbox *box = static_cast<JPbox *>(detached.box);
 	if (box == nullptr) return;
 	detached.box = nullptr;
+    if (retiringCueHistory) { cueRetirement.retire(box); return; }
 	box->clear();
 	delete box;
 }

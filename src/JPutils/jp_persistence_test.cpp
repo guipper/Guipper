@@ -2261,6 +2261,18 @@ namespace
         return passed;
     }
 
+    // Native graphics tests run inside setup(), before the application's event
+    // loop. Pump the same cooperative work queue rather than restoring the old
+    // synchronous CUE path just for tests.
+    bool startCueAndWait(JPboxgroup &boxes, int index) {
+        if (!boxes.setCueBoxByIndex(index)) return false;
+        for (int step = 0; step < 10000 && boxes.isCuePreparing(); ++step) {
+            boxes.advanceCueWork();
+            if (boxes.isCuePreparing()) ofSleepMillis(1);
+        }
+        return !boxes.isCuePreparing() && boxes.getCuePreviewBox() != nullptr;
+    }
+
     bool checkCueMedia(ofApp& app) {
         bool passed=true;
         auto check=[&](bool ok,const char* label){if(!ok)ofLogError("cue-media")<<label;passed=ok&&passed;};
@@ -2296,7 +2308,20 @@ namespace
         check(settle(live),"image fixture decodes");
         check(app.boxes.save(groupPath),"save image group fixture");
         app.boxes.selectOpenBoxByIndex(0);
-        check(app.boxes.setCueBoxByIndex(0),"start image cue");
+        check(app.boxes.setCueBoxByIndex(0),"request asynchronous cue");
+        check(app.boxes.isCuePreparing() && !app.boxes.getInspectorBox() &&
+            !app.boxes.getCuePreviewBox(),"pending cue cannot expose live editing or a partial frame");
+        check(!app.boxes.applyCue(),"pending cue cannot apply");
+        app.boxes.clearCue(); app.boxes.advanceCueWork();
+        check(!app.boxes.hasCue(),"cancelled preparation cannot publish later");
+        check(app.boxes.setCueBoxByIndex(0),"request cue before source mutation");
+        const auto sourceName = live->name;
+        live->name += "-changed";
+        app.boxes.advanceCueWork();
+        check(!app.boxes.isCuePreparing() && !app.boxes.cuePreparationError().empty() &&
+            !app.boxes.getInspectorBox(),"source mutation cancels pending snapshot safely");
+        app.boxes.clearCue(); live->name = sourceName;
+        check(startCueAndWait(app.boxes,0),"start image cue");
         auto* draft=dynamic_cast<JPbox_image*>(app.boxes.getInspectorBox());
         check(draft&&draft!=live,"image cue has an independent image renderer");
         if(draft){
@@ -2307,19 +2332,31 @@ namespace
             check(redAt(live,0.1f)&&near(live->parameters.getFloatValue(5),1.f),"staging leaves live image unchanged");
             app.boxes.clearCue();
             check(near(live->parameters.getFloatValue(5),1.f),"cancel leaves live parameters unchanged");
-            app.boxes.setCueBoxByIndex(0);check(setZoom(),"edit image zoom through inspector");
+            startCueAndWait(app.boxes,0);check(setZoom(),"edit image zoom through inspector");
             check(app.boxes.applyCue(),"apply image cue");app.boxes.update();
             ofLogNotice("cue-media")<<"applied zoom="<<live->parameters.getFloatValue(5)<<" edgeRed="<<redAt(live,0.1f)<<" render="<<live->shouldRenderThisFrame();
             check(near(live->parameters.getFloatValue(5),0.5f)&&!redAt(live,0.1f),"apply transfers image zoom to live pixels");
         }
+        for (int cycle = 0; cycle < 30; ++cycle) {
+            check(startCueAndWait(app.boxes,0),"repeat cue preparation");
+            app.boxes.clearCue();
+        }
+        for (int step = 0; step < 1000 && app.boxes.cueRetiredNodeCount(); ++step) app.boxes.advanceCueWork();
+        check(app.boxes.cueRetiredNodeCount() == 0,"repeated cue close releases all retired nodes");
         app.boxes.clear();
         if(!app.boxes.addBox(groupPath,100,100))return false;
         auto* group=dynamic_cast<JPbox_preset*>(app.boxes.boxes[0]);
         if(!group||group->boxes.empty())return false;
         check(settle(dynamic_cast<JPbox_image*>(group->boxes[0])),"group image decodes");group->update();
-        app.boxes.selectOpenBoxByIndex(0);app.boxes.setCueBoxByIndex(0);
+        // A group draft must represent the current graph even if its saved XML
+        // is gone. The image child also receives a deliberately unsaved name.
+        group->boxes[0]->name = "unsaved-image-child";
+        std::filesystem::remove(groupPath);
+        app.boxes.selectOpenBoxByIndex(0);startCueAndWait(app.boxes,0);
         auto* draftGroup=dynamic_cast<JPbox_preset*>(app.boxes.getInspectorBox());
         check(draftGroup&&!draftGroup->boxes.empty(),"group cue has a draft tree");
+        check(draftGroup && !draftGroup->boxes.empty() &&
+            draftGroup->boxes[0]->name == "unsaved-image-child", "group draft clones unsaved memory without reading XML");
         if(draftGroup&&!draftGroup->boxes.empty()){
             auto* child=dynamic_cast<JPbox_image*>(draftGroup->boxes[0]);check(settle(child),"group draft image decodes");
             check(app.boxes.navigateToChildPreset(0),"enter group during cue");app.boxes.groupInspectorIndex=0;app.boxes.setControllers();
@@ -2327,12 +2364,37 @@ namespace
             check(redAt(app.boxes.getCuePreviewBox(),0.5f)&&!redAt(app.boxes.getCuePreviewBox(),0.1f),"group CUE renders staged image transform");
             check(redAt(group,0.1f),"group live output is unchanged");
         }
+        app.boxes.clearCue();
+        // A never-saved outer group contains the now-unsaved inner group.
+        // Preparation must walk both levels from memory, one descendant at a time.
+        auto *outer = new JPbox_preset();
+        outer->setupCueClone(*group,"unsaved-outer");
+        outer->dir = folder + "never-saved-outer.xml";
+        outer->boxes.push_back(group);
+        outer->activeRender = 0;
+        outer->setonoff(true);
+        app.boxes.boxes[0] = outer;
+        outer->update();
+        // Returning to MAIN intentionally clears the inspector selection.
+        // Select the new root explicitly before asserting its draft inspector.
+        check(app.boxes.selectOpenBoxByIndex(0),"select nested group fixture");
+        check(startCueAndWait(app.boxes,0),"prepare nested unsaved group");
+        auto *outerDraft = dynamic_cast<JPbox_preset *>(app.boxes.getInspectorBox());
+        auto *innerDraft = outerDraft && !outerDraft->boxes.empty() ?
+            dynamic_cast<JPbox_preset *>(outerDraft->boxes[0]) : nullptr;
+        check(innerDraft && innerDraft != group && !innerDraft->boxes.empty() &&
+            innerDraft->boxes[0]->name == "unsaved-image-child",
+            "nested descendants clone current memory with independent ownership");
+        app.boxes.clearCue();
+        check(app.boxes.cueRetiredNodeCount() >= 3,"nested retirement detaches every descendant");
+        for (int step=0;step<1000 && app.boxes.cueRetiredNodeCount();++step) app.boxes.advanceCueWork();
+        check(app.boxes.cueRetiredNodeCount()==0,"nested retirement drains incrementally");
         app.boxes.clear();
         if(!app.boxes.addBox("cam",100,100))return false;
         auto* camera=dynamic_cast<JPbox_cam*>(app.boxes.boxes[0]);
         if(!camera)return false;
         camera->update();const auto liveSources=JPbox_cam::openCameraSources();
-        app.boxes.selectOpenBoxByIndex(0);app.boxes.setCueBoxByIndex(0);
+        app.boxes.selectOpenBoxByIndex(0);startCueAndWait(app.boxes,0);
         auto* cameraDraft=dynamic_cast<JPbox_cam*>(app.boxes.getInspectorBox());
         check(cameraDraft&&cameraDraft!=camera,"camera cue uses its own camera renderer");
         if(cameraDraft){
@@ -2345,7 +2407,54 @@ namespace
                 check(it!=draftSources.end()&&it->second>source.second,"camera draft shares the live device");
             }
         }
-        app.boxes.clear();ofLogNotice("cue-media")<<"passed="<<passed;return passed;
+        app.boxes.clearCue();
+        const auto closedSources = JPbox_cam::openCameraSources();
+        for (const auto &source : liveSources) {
+            auto it = std::find_if(closedSources.begin(), closedSources.end(), [&](const auto &item){return item.first == source.first;});
+            check(it != closedSources.end() && it->second == source.second,
+                "closing cue immediately releases its shared camera participation");
+        }
+        app.boxes.clear();
+        for (int step = 0; step < 1000 && app.boxes.cueRetiredNodeCount(); ++step) app.boxes.advanceCueWork();
+        check(app.boxes.cueRetiredNodeCount() == 0,"close during capture drains retired resources");
+        // Linked programs can be shared, render targets and ping-pong history
+        // cannot. Delete the on-disk sources after loading to prove CUE does not
+        // compile/re-read the program or its multipass sidecar on entry.
+        const string mainPath=folder+"cue-pass.frag", passPath=folder+"_cue-buffer.frag";
+        const string sidecarPath=folder+"cue-pass.passes.json";
+        const string mainSource="#version 150\nuniform float amount=0.2;\nuniform sampler2D iChannel0;\nout vec4 color;void main(){color=texture(iChannel0,vec2(0.5));}";
+        const string passSource="#version 150\nuniform float amount=0.2;\nout vec4 color;void main(){color=vec4(amount,0.0,0.0,1.0);}";
+        const string sidecar=R"({"version":1,"buffers":[{"file":"_cue-buffer.frag","iterations":1,"channels":{}}],"main":{"channels":{"iChannel0":0}}})";
+        check(ofBufferToFile(mainPath,ofBuffer(mainSource.data(),mainSource.size())),"write multipass main");
+        check(ofBufferToFile(passPath,ofBuffer(passSource.data(),passSource.size())),"write multipass buffer");
+        check(ofBufferToFile(sidecarPath,ofBuffer(sidecar.data(),sidecar.size())),"write multipass sidecar");
+        auto *shader=dynamic_cast<JPbox_shader *>(app.boxes.addBox(mainPath,100,100));
+        if(shader){
+            shader->setonoff(true);shader->update();app.boxes.selectOpenBoxByIndex(0);
+            check(shader->shader.isLoaded() && shader->passPrograms.size()==1,"multipass fixture is linked");
+            std::filesystem::remove(mainPath);std::filesystem::remove(passPath);std::filesystem::remove(sidecarPath);
+            check(startCueAndWait(app.boxes,0),"prepare linked multipass without source files");
+            auto *copy=dynamic_cast<JPbox_shader *>(app.boxes.getInspectorBox());
+            check(copy && copy!=shader && copy->shader.getProgram()==shader->shader.getProgram(),"CUE shares linked main program");
+            if(copy && copy->passPrograms.size()==1 && shader->passPrograms.size()==1){
+                check(copy->passPrograms[0].getProgram()==shader->passPrograms[0].getProgram(),"CUE shares linked buffer program");
+                check(copy->fbo.getId()!=shader->fbo.getId() && copy->passFbos[0][0].getId()!=shader->passFbos[0][0].getId() &&
+                    copy->passFbos[0][1].getId()!=shader->passFbos[0][1].getId(),"CUE owns independent main and ping-pong FBOs");
+                const int parameter=copy->parameters.indexOfName("amount");
+                if(parameter>=0){copy->parameters.setFloatValue(.7f,parameter);copy->parameters.setFloatLerpValue(.7f,parameter);}
+                app.boxes.update();
+                auto redValue=[](JPbox *box){ofPixels pixels;box->fbo.readToPixels(pixels);return pixels.getColor(pixels.getWidth()/2,pixels.getHeight()/2).r;};
+                check(std::abs(int(redValue(shader))-51)<=3 && std::abs(int(redValue(copy))-179)<=3,
+                    "shared programs do not mix live and staged uniforms or buffer pixels");
+                app.boxes.clearCue();
+                for(int step=0;step<1000 && app.boxes.cueRetiredNodeCount();++step)app.boxes.advanceCueWork();
+                shader->update();
+                check(shader->shader.isLoaded() && std::abs(int(redValue(shader))-51)<=3,"retiring CUE preserves live linked programs");
+            }
+        } else check(false,"create multipass fixture");
+        app.boxes.clear();
+        for(int step=0;step<1000 && app.boxes.cueRetiredNodeCount();++step)app.boxes.advanceCueWork();
+        ofLogNotice("cue-media")<<"passed="<<passed;return passed;
     }
 
 }
@@ -3669,7 +3778,7 @@ while True:
 		real->setRangeStart(0.1f);
 		real->setRangeEnd(0.9f);
 		real->setRangeEnabled(false);
-		if (app.boxes.setCueBoxByIndex(0))
+		if (startCueAndWait(app.boxes,0))
 		{
 			JPbox *draftBox = app.boxes.getInspectorBox();
 			JPParameter *draft = draftBox != nullptr ?
@@ -3698,7 +3807,7 @@ while True:
 					real->defaultFloatValue = 0.15f;
 					real->audioDrivesSpeed = false;
 					real->setRangeEnabled(false);
-					if (app.boxes.setCueBoxByIndex(0))
+					if (startCueAndWait(app.boxes,0))
 					{
 						draftBox = app.boxes.getInspectorBox();
 						draft = draftBox != nullptr ?

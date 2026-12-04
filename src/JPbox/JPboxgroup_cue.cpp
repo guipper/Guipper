@@ -1,6 +1,9 @@
 #include "JPboxgroup.h"
 #include "jp_box_factory.h"
 #include <algorithm>
+#include <chrono>
+#include <unordered_map>
+#include "../JPutils/jp_perf.h"
 
 // Cue drafts, apply/cancel and synchronization of nested presets.
 // The owning graph remains JPboxgroup: draft links borrow live FBOs and must
@@ -37,6 +40,7 @@ bool JPboxgroup::setCueFromSelected()
 
 bool JPboxgroup::setCueByIndex(int index)
 {
+    jp_perf::Scope profile("cue.open");
 	// The caller (setCueBoxByIndex / toggleCueBoxByIndex) sets the intended target
 	// graph. clearCue() below resets targetPreset to nullptr, so capture and restore
 	// it — otherwise a group-box cue would wrongly build its draft from the main graph.
@@ -53,16 +57,6 @@ bool JPboxgroup::setCueByIndex(int index)
 	if (wasInspectorTarget && cueSelectedIndex() >= 0 && cueSelectedIndex() < getCueTargetBoxSize())
 	{
 		setControllers();
-	}
-	if (getCueTargetActiveRender() >= 0 && getCueTargetActiveRender() < getCueTargetBoxSize())
-	{
-		if (cueApplySnapshotFbo.getWidth() != getCueTargetBoxAt(getCueTargetActiveRender())->fbo.getWidth() ||
-			cueApplySnapshotFbo.getHeight() != getCueTargetBoxAt(getCueTargetActiveRender())->fbo.getHeight())
-		{
-			cueApplySnapshotFbo.allocate(getCueTargetBoxAt(getCueTargetActiveRender())->fbo.getWidth(), getCueTargetBoxAt(getCueTargetActiveRender())->fbo.getHeight());
-		}
-		copyFboStraight(getCueTargetBoxAt(getCueTargetActiveRender())->fbo,
-			cueApplySnapshotFbo);
 	}
 
 	if (beginCueDraftForBoxIndex(index))
@@ -95,7 +89,10 @@ bool JPboxgroup::toggleCueByIndex(int index)
 
 void JPboxgroup::clearCue()
 {
-	bool wasInspectorTarget = isCueDraftMode() && cueSelectedIndex() == cueState.sourceIndex;
+	jp_perf::Scope profile("cue.close");
+	bool wasInspectorTarget = hasCue();
+    endMappingEdit();
+    endPaintEdit();
 	removeCueAddedBoxesFromRealGraph();
 	clearCueDraft();
 	cueState.mode = CUE_NONE;
@@ -108,7 +105,7 @@ void JPboxgroup::clearCue()
 	cuePanelApplyArmed = false;
 	pendingCueApply = false;
 	pendingCueRebuild = false;
-	if (wasInspectorTarget && cueSelectedIndex() >= 0)
+	if (wasInspectorTarget)
 	{
 		setControllers();
 	}
@@ -136,6 +133,10 @@ bool JPboxgroup::applyCue()
 bool JPboxgroup::hasCue() const
 {
 	return cueState.mode != CUE_NONE;
+}
+bool JPboxgroup::isCuePreparing() const { return cueState.mode == CUE_PREPARING; }
+bool JPboxgroup::cueBlocksEdits() const {
+    return cueState.mode == CUE_PREPARING || cueState.mode == CUE_ERROR;
 }
 
 bool JPboxgroup::setCueBoxByIndex(int index)
@@ -299,7 +300,7 @@ bool JPboxgroup::promoteCueToActive()
 
 bool JPboxgroup::requestCueApply()
 {
-	if (!hasCue())
+	if (!hasCue() || cueBlocksEdits())
 	{
 		return false;
 	}
@@ -626,18 +627,18 @@ bool JPboxgroup::beginCueDraftForActiveShader()
 
 void JPboxgroup::clearCueDraft()
 {
-	for (int i = 0; i < cueState.draftBoxes.size(); i++)
-	{
-		if (cueState.draftBoxes[i] != nullptr)
-		{
-			cueState.draftBoxes[i]->clear();
-			delete cueState.draftBoxes[i];
-			cueState.draftBoxes[i] = nullptr;
-		}
-	}
-	cueState.draftBoxes.clear();
-	// The draft's stack addresses boxes that are being destroyed right here.
-	cueDraftHistory.clear();
+    ++cueBuildGeneration;
+    cueBuildNodes.clear();
+    cueBuildCursor = cueStorageCursor = 0;
+    cueBuildError.clear();
+    cueLastUpdateFrame = ~uint64_t(0);
+    cueUpdateRequested = false;
+    // Detach controls before retiring the graph they address.
+    retiringCueHistory = true;
+    cueDraftHistory.clear();
+    retiringCueHistory = false;
+    for (auto *draft : cueState.draftBoxes) cueRetirement.retire(draft);
+    cueState.draftBoxes.clear();
 	cueState.draftRealIndices.clear();
 	cueState.dirtyDraftRealIndices.clear();
 	cueState.draftDirtyFlags.clear();
@@ -864,6 +865,7 @@ bool JPboxgroup::applyCueDraftToSource()
 
 JPbox *JPboxgroup::getInspectorBox()
 {
+    if (cueBlocksEdits()) return nullptr;
 	// While a (global) cue is active, edit the corresponding DRAFT-tree box so all
 	// changes stage in the cue instead of the live graph — anywhere in the tree,
 	// main graph or inside any group.
@@ -896,6 +898,7 @@ JPbox *JPboxgroup::getInspectorBox()
 
 JPbox *JPboxgroup::getCuePreviewBox()
 {
+    if (cueBlocksEdits() || !hasCue()) return nullptr;
 	if (cueMonitorMode == CUE_MONITOR_SELECTED_BOX &&
 		cueSelectedIndex() >= 0 && cueSelectedIndex() < getCueTargetBoxSize())
 	{
@@ -963,6 +966,7 @@ JPbox *JPboxgroup::getCueDraftBoxForCurrentViewIndex(int index) const
 
 JPbox *JPboxgroup::getEditableBoxForRealIndex(int index)
 {
+    if (cueBlocksEdits()) return nullptr;
 	if (index < 0 || index >= boxes.size())
 	{
 		return nullptr;
@@ -986,7 +990,249 @@ bool JPboxgroup::beginCueDraftForBoxIndex(int index)
 	{
 		return false;
 	}
-	return buildCueDraftGraph(index);
+	return startCuePreparation(index);
+}
+
+bool JPboxgroup::startCuePreparation(int sourceIndex)
+{
+    jp_perf::Scope profile("cue.snapshot");
+    clearCueDraft();
+    endMappingEdit();
+    endPaintEdit();
+    shaderboxagarrado = ouletagarrado = draw_SelectionRect = false;
+    cualestaagarrado = outlet_cualestaagarrado = -1;
+    cueBuildStarted = std::chrono::steady_clock::now();
+    cueState.mode = CUE_PREPARING;
+    cueState.sourceIndex = sourceIndex;
+    cueState.previewIndex = -1;
+    cueState.stagedActiveRenderIndex = getCueTargetActiveRender();
+    cueWorkGeneration = cueBuildGeneration;
+    cueBuildStage = CueBuildStage::Create;
+    std::unordered_map<const ofFbo *, int> byFbo;
+    std::function<void(JPbox *, int, int)> capture = [&](JPbox *source, int parent, int root) {
+        if (!source) throw std::runtime_error("Caja no disponible");
+        const int index = int(cueBuildNodes.size());
+        cueBuildNodes.emplace_back();
+        auto &node = cueBuildNodes.back();
+        node.source = source; node.parent = parent; node.rootIndex = root;
+        node.uid = source->uid; node.instanceUid = source->instanceUid;
+        node.name = source->name; node.directory = source->dir;
+        node.type = source->getTipo(); node.parameters = source->parameters;
+        node.on = source->getonoff(); node.bypass = source->getBypass();
+        node.position.set(source->x, source->y);
+        node.width = int(source->fbo.getWidth()); node.height = int(source->fbo.getHeight());
+        node.fileStamp = source->datemodified;
+        // This is logical state only: no textures, capture handles or GPU reads.
+        if (node.type != JPbox::SHADERBOX) source->saveCustomState(node.custom);
+        byFbo.emplace(&source->fbo, index);
+        for (int i = 0; i < source->fbohandlergroup.getSize(); ++i) {
+            node.samplers.push_back(source->fbohandlergroup.getName(i));
+            node.inputFbos.push_back(source->fbohandlergroup.getisPointerSet(i) ?
+                source->fbohandlergroup.getFboPointerReference(i) : nullptr);
+        }
+        if (auto *group = dynamic_cast<JPbox_preset *>(source)) {
+            node.activeRender = group->activeRender;
+            node.exposed = group->exposedParams;
+            node.exposedOrigins = group->exposedParamOriginalIndices;
+            node.exposedInputs = group->exposedTextureInputs;
+            node.zoom = group->viewportZoom; node.pan = group->viewportPan;
+            // capture() may grow/reallocate cueBuildNodes: do not retain node.
+            for (auto *child : group->boxes) capture(child, index, root);
+        }
+    };
+    try {
+        auto &target = getCueTargetBoxes();
+        for (size_t i = 0; i < target.size(); ++i) capture(target[i], -1, int(i));
+        for (auto &node : cueBuildNodes) for (const auto *input : node.inputFbos) {
+            const auto found = byFbo.find(input);
+            node.inputNodes.push_back(found == byFbo.end() ? -1 : found->second);
+        }
+    } catch (const std::exception &error) {
+        failCuePreparation(error.what());
+        return false;
+    }
+    // Old sliders must disappear now; while preparing no getter falls back to
+    // the live box. Otherwise the first click could edit the on-air parameters.
+    setControllers();
+    return true;
+}
+
+bool JPboxgroup::cuePreparationSourcesMatch() const
+{
+    // Compare live ownership before dereferencing ANY saved source pointer.
+    // This also handles OSC deletion/reordering and an entirely replaced scene.
+    size_t cursor = 0;
+    std::function<bool(const vector<JPbox *> &, int)> check =
+        [&](const vector<JPbox *> &nodes, int parent) {
+        for (auto *source : nodes) {
+            if (cursor >= cueBuildNodes.size() || !source) return false;
+            const int index = int(cursor++);
+            const auto &snapshot = cueBuildNodes[index];
+            if (source != snapshot.source || source->uid != snapshot.uid ||
+                source->instanceUid != snapshot.instanceUid ||
+                source->name != snapshot.name || source->dir != snapshot.directory ||
+                source->getTipo() != snapshot.type || parent != snapshot.parent ||
+                int(source->fbo.getWidth()) != snapshot.width ||
+                int(source->fbo.getHeight()) != snapshot.height ||
+                source->datemodified != snapshot.fileStamp ||
+                source->fbohandlergroup.getSize() != int(snapshot.samplers.size())) return false;
+            for (int inlet = 0; inlet < source->fbohandlergroup.getSize(); ++inlet) {
+                const ofFbo *input = source->fbohandlergroup.getisPointerSet(inlet) ?
+                    source->fbohandlergroup.getFboPointerReference(inlet) : nullptr;
+                if (input != snapshot.inputFbos[inlet] ||
+                    source->fbohandlergroup.getName(inlet) != snapshot.samplers[inlet]) return false;
+            }
+            if (auto *group = dynamic_cast<JPbox_preset *>(source))
+                if (!check(group->boxes, index)) return false;
+        }
+        return true;
+    };
+    // New entry points always target the main tree. A legacy targeted preset
+    // must still be owned by that tree before its children can be consulted.
+    if (cueState.targetPreset) {
+        bool owned = false;
+        std::function<void(const vector<JPbox *> &)> find = [&](const vector<JPbox *> &nodes) {
+            for (auto *node : nodes) if (auto *group = dynamic_cast<JPbox_preset *>(node)) {
+                if (group == cueState.targetPreset) owned = true;
+                find(group->boxes);
+            }
+        };
+        find(boxes);
+        return owned && check(cueState.targetPreset->boxes, -1) && cursor == cueBuildNodes.size();
+    }
+    return check(boxes, -1) && cursor == cueBuildNodes.size();
+}
+
+void JPboxgroup::failCuePreparation(const string &reason)
+{
+    clearCueDraft();
+    cueState.mode = CUE_ERROR;
+    cueBuildError = reason;
+    setControllers();
+}
+
+void JPboxgroup::advanceCueWork()
+{
+    using Clock = std::chrono::steady_clock;
+    const auto started = Clock::now();
+    const auto elapsed = [&] { return std::chrono::duration<double, std::milli>(Clock::now() - started).count(); };
+    {
+        jp_perf::Scope profile("cue.retire");
+        cueRetirement.drain(2.0);
+    }
+    if (isCueDraftMode()) { updateCueDraftGraphNow(); return; }
+    if (!isCuePreparing() || cueWorkGeneration != cueBuildGeneration) return;
+    // Avoid accumulating a new full scene while an older one is still retiring.
+    if (!cueRetirement.empty() || elapsed() >= 2.0) return;
+    jp_perf::Scope profile("cue.prepare_step");
+    if (!cuePreparationSourcesMatch()) {
+        failCuePreparation("La composicion cambio. Cerra CUE y volve a abrirlo.");
+        return;
+    }
+    try {
+        // A large topology validation must not starve the queue forever. The
+        // budget is cooperative: always make at least one unit of progress.
+        bool advanced = false;
+        while ((!advanced || elapsed() < 2.0) && isCuePreparing()) {
+            advanced = true;
+            if (cueBuildStage == CueBuildStage::Create) {
+                if (cueBuildCursor == cueBuildNodes.size()) {
+                    cueBuildCursor = 0; cueBuildStage = CueBuildStage::Storage; continue;
+                }
+                jp_perf::Scope step("cue.clone");
+                auto &node = cueBuildNodes[cueBuildCursor++];
+                auto *draft = cloneCueNode(node.source, false, node.parent >= 0);
+                if (!draft) throw std::runtime_error("No se pudo preparar una caja");
+                node.draft = draft;
+                if (node.parent >= 0) {
+                    auto *parent = dynamic_cast<JPbox_preset *>(cueBuildNodes[node.parent].draft);
+                    parent->boxes.push_back(draft);
+                } else {
+                    cueState.draftBoxes.push_back(draft);
+                    cueState.draftRealIndices.push_back(node.rootIndex);
+                    cueState.draftDirtyFlags.push_back(CUE_DIRTY_NONE);
+                    cueState.draftBaselineParameters.push_back(node.parameters);
+                    cueState.draftBaselineOnOff.push_back(node.on);
+                    cueState.draftBaselineBypass.push_back(node.bypass);
+                    if (node.rootIndex == cueState.sourceIndex) cueState.draftSourceBox = draft;
+                }
+                draft->parameters = node.parameters;
+                draft->setonoff(node.on); draft->setBypass(node.bypass);
+                draft->setPos(node.position.x, node.position.y);
+                if (node.type != JPbox::SHADERBOX) draft->loadCustomState(node.custom);
+                if (auto *group = dynamic_cast<JPbox_preset *>(draft)) {
+                    group->activeRender = node.activeRender;
+                    group->exposedParams = node.exposed;
+                    group->exposedParamOriginalIndices = node.exposedOrigins;
+                    group->exposedTextureInputs = node.exposedInputs;
+                    group->viewportZoom = node.zoom; group->viewportPan = node.pan;
+                    group->rebuildExposedTextureInputHandlers();
+                }
+            } else if (cueBuildStage == CueBuildStage::Storage) {
+                if (cueBuildCursor == cueBuildNodes.size()) {
+                    cueBuildCursor = 0; cueBuildStage = CueBuildStage::Links; continue;
+                }
+                jp_perf::Scope step("cue.storage");
+                auto &node = cueBuildNodes[cueBuildCursor];
+                auto *shader = dynamic_cast<JPbox_shader *>(node.draft);
+                auto *sourceShader = dynamic_cast<JPbox_shader *>(node.source);
+                if (cueStorageCursor == 0) {
+                    copyFboStraight(node.source->fbo, node.draft->fbo);
+                    if (shader) shader->seedTransitionFeedback(node.source->fbo);
+                    ++cueStorageCursor;
+                } else if (shader && cueStorageCursor <= shader->passFbos.size() * 2) {
+                    const size_t pass = (cueStorageCursor - 1) / 2;
+                    const int slot = int((cueStorageCursor - 1) % 2);
+                    auto &target = shader->passFbos[pass][slot];
+                    target.allocate(node.draft->fbo.getWidth(), node.draft->fbo.getHeight(), GL_RGBA);
+                    target.begin(); ofClear(0, 0, 0, 0); target.end();
+                    if (pass < sourceShader->passFbos.size())
+                        copyFboStraight(sourceShader->passFbos[pass][slot], target);
+                    if (pass < sourceShader->passCurrent.size())
+                        shader->passCurrent[pass] = sourceShader->passCurrent[pass];
+                    ++cueStorageCursor;
+                } else { ++cueBuildCursor; cueStorageCursor = 0; }
+            } else if (cueBuildStage == CueBuildStage::Links) {
+                if (cueBuildCursor == cueBuildNodes.size()) {
+                    cueBuildCursor = 0; cueBuildStage = CueBuildStage::FirstFrame; continue;
+                }
+                auto &node = cueBuildNodes[cueBuildCursor++];
+                for (size_t inlet = 0; inlet < node.samplers.size(); ++inlet) {
+                    const int target = node.draft->fbohandlergroup.findIndexByName(node.samplers[inlet]);
+                    if (target < 0) continue;
+                    const int input = node.inputNodes[inlet];
+                    if (input >= 0) {
+                        auto *source = cueBuildNodes[input].draft;
+                        node.draft->fbohandlergroup.setFboPointer(&source->fbo, &source->name, target);
+                    } else node.draft->fbohandlergroup.deleteFboPointer(target);
+                }
+                if (auto *group = dynamic_cast<JPbox_preset *>(node.draft)) group->syncExposedTextureInputs();
+            } else if (cueBuildStage == CueBuildStage::FirstFrame) {
+                if (cueBuildCursor == cueState.draftBoxes.size()) {
+                    cueBuildStage = CueBuildStage::Publish; continue;
+                }
+                jp_perf::Scope step("cue.first_render");
+                const int index = int(cueBuildCursor++);
+                auto *draft = cueState.draftBoxes[index];
+                auto *source = getCueTargetBoxAt(cueState.draftRealIndices[index]);
+                draft->setRenderThisFrame(true);
+                if (rendersCueDraft(source->getTipo())) draft->update();
+                else copyFboStraight(source->fbo, draft->fbo);
+            } else {
+                if (!cueState.draftSourceBox) throw std::runtime_error("Fuente de CUE no disponible");
+                cueState.mode = CUE_DRAFT_CHAIN;
+                cueState.draftOutputRealIndex = cueState.stagedActiveRenderIndex;
+                cueState.draftOutputBox = getCueDraftBoxForRealIndex(cueState.stagedActiveRenderIndex);
+                cueBuildNodes.clear();
+                cueLastUpdateFrame = uint64_t(ofGetFrameNum());
+                setControllers();
+                jp_perf::record("cue.ready_wait_ms", std::chrono::duration<double, std::milli>(Clock::now() - cueBuildStarted).count());
+                // The initial frame has already been produced. Regular updates
+                // begin on the next call, not twice in this application frame.
+                return;
+            }
+        }
+    } catch (const std::exception &error) { failCuePreparation(error.what()); }
 }
 
 bool JPboxgroup::buildCueDraftGraph(int sourceIndex)
@@ -1097,66 +1343,54 @@ bool JPboxgroup::collectCueDraftPath(int currentIndex, int activeIndex, vector<i
 	return foundPath;
 }
 
+JPbox *JPboxgroup::cloneCueNode(JPbox *source, bool includeChildren, bool preserveSourceType)
+{
+    if (!source) return nullptr;
+    JPbox *draft = nullptr;
+    const int type = source->getTipo();
+    if (auto *shader = dynamic_cast<JPbox_shader *>(source)) {
+        auto *clone = new JPbox_shader();
+        clone->setupCueClone(*shader, source->name);
+        draft = clone;
+    } else if (auto *preset = dynamic_cast<JPbox_preset *>(source)) {
+        auto *clone = new JPbox_preset();
+        clone->setupCueClone(*preset, source->name);
+        draft = clone;
+        if (includeChildren) {
+            for (auto *child : preset->boxes) {
+                auto *copy = cloneCueNode(child, true, true);
+                if (!copy) { cueRetirement.retire(clone); return nullptr; }
+                clone->boxes.push_back(copy);
+            }
+            for (size_t i = 0; i < preset->boxes.size(); ++i)
+                copyBoxLinksByName(clone->boxes[i], preset->boxes[i], clone->boxes);
+            clone->syncExposedTextureInputs();
+        }
+    } else if (rendersCueDraft(type) || preserveSourceType) {
+        draft = jp_box_factory::create(source->dir, jp_box_factory::Context::Interactive);
+        if (!draft) return nullptr;
+        draft->setup(source->dir, source->name);
+        if (includeChildren) draft->copyCustomStateFrom(source);
+    } else {
+        // Device/video sources mirror live output; never open a second device.
+        draft = new JPbox();
+        draft->setup(source->dir, source->name);
+        draft->setTipo(-1); // a mirror proxy has no concrete device capability
+    }
+    draft->parameters = source->parameters;
+    draft->setonoff(source->getonoff());
+    draft->setBypass(source->getBypass());
+    draft->setPos(source->x, source->y);
+    draft->name = source->name;
+    draft->uid = source->uid;
+    if (includeChildren && (type == JPbox::IMAGEBOX || type == JPbox::CAMBOX))
+        copyFboStraight(source->fbo, draft->fbo);
+    return draft;
+}
+
 JPbox *JPboxgroup::cloneBoxForCueDraft(int index)
 {
-	if (index < 0 || index >= getCueTargetBoxSize() || getCueTargetBoxAt(index) == nullptr)
-	{
-		return nullptr;
-	}
-
-	JPbox *source = getCueTargetBoxAt(index);
-	JPbox *draft = nullptr;
-	const int type = source->getTipo();
-	if (rendersCueDraft(type) || type == source->PRESETBOX)
-	{
-		string draftName = source->name + "_cue_draft";
-		draft = jp_box_factory::create(source->dir, jp_box_factory::Context::Interactive);
-		if (draft == nullptr)
-		{
-			return nullptr;
-		}
-		draft->setup(source->dir, draftName);
-	}
-	else
-	{
-		draft = new JPbox();
-		draft->setup(source->dir, source->name + "_cue_draft");
-	}
-	copyEditableBoxState(draft, source);
-    // Preserve the held frame when the source is paused or its pixels are
-    // still loading. Subsequent updates render the draft's own parameters.
-    if (type == JPbox::IMAGEBOX || type == JPbox::CAMBOX)
-        copyFboStraight(source->fbo, draft->fbo);
-	// A preset draft is reloaded from disk by the factory/setup, so seed
-	// its internal sub-box state from the LIVE preset. Without this the draft (and
-	// its exposed-param sliders) would show stale on-disk values, and the CUE
-	// preview would not match the live composite.
-	if (type == source->PRESETBOX)
-	{
-		JPbox_preset *draftPreset =
-			dynamic_cast<JPbox_preset *>(draft);
-		JPbox_preset *sourcePreset =
-			dynamic_cast<JPbox_preset *>(source);
-		if (!synchronizeCuePresetStructure(
-				draftPreset, sourcePreset))
-		{
-			draft->clear();
-			delete draft;
-			return nullptr;
-		}
-		copyPresetInternalState(draftPreset, sourcePreset);
-	}
-	draft->name = source->name;
-	// The draft is a staging view of the SAME box, not a new one: the inspector
-	// hands it out in place of the live box for the duration of the cue. Give it
-	// a separate identity and anything asking "which box is this output bound
-	// to" would see two identities alternate as the cue opens and closes.
-	//
-	// Note this is assigned HERE, by the caller. copyEditableBoxState and
-	// copyPresetInternalState must never copy uid - doing so would write the
-	// draft's identity onto the live box when the cue is applied.
-	draft->uid = source->uid;
-	return draft;
+    return cloneCueNode(getCueTargetBoxAt(index), true);
 }
 
 void JPboxgroup::copyEditableBoxState(JPbox *destination, JPbox *source)
@@ -1894,8 +2128,7 @@ void JPboxgroup::removeCueAddedBoxesFromRealGraph()
 			}
 		}
 		dropFinalLayersForDestroyedBox(tboxes[index]);
-		tboxes[index]->clear();
-		delete tboxes[index];
+		cueRetirement.retire(tboxes[index]);
 		tboxes[index] = nullptr;
 		tboxes.erase(tboxes.begin() + index);
 		if (*selPtr == index)
@@ -1970,8 +2203,7 @@ void JPboxgroup::removeCueAddedGroupBoxes()
 			}
 		}
 		dropFinalLayersForDestroyedBox(box);
-		box->clear();
-		delete box;
+		cueRetirement.retire(box);
 		preset->boxes.erase(preset->boxes.begin() + idx);
 		if (preset->activeRender > idx)
 		{
@@ -2102,6 +2334,17 @@ void JPboxgroup::rewireCueDraftGraph()
 
 void JPboxgroup::updateCueDraftGraph()
 {
+    // Input callbacks only request work. The regular render update is the sole
+    // publisher, so several slider/link events cannot advance feedback twice.
+    cueUpdateRequested = true;
+}
+
+void JPboxgroup::updateCueDraftGraphNow()
+{
+    if (!isCueDraftMode()) return;
+    cueLastUpdateFrame = uint64_t(ofGetFrameNum());
+    cueUpdateRequested = false;
+    jp_perf::Scope profile("cue.render");
 	vector<JPbox *> &target = getCueTargetBoxes();
 	vector<bool> required(cueState.draftBoxes.size(), false);
 	std::function<void(int)> markDraftDependencies = [&](int index)

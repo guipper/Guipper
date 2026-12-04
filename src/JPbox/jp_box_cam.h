@@ -116,6 +116,7 @@ public:
 	void updateFBO();
 	void draw();
 	void clear();
+	void setCaptureActive(bool active) override { if (!active) releaseCameraSource(); }
 	void setPos(float _x, float _y)
 	{
 		JPdragobject::setPos(_x, _y);

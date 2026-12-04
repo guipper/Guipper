@@ -114,11 +114,14 @@ public:
 	// JPFbohandlerGroup fbohandlergroup;
 
 	// METODOS HEREDADOS :
-	int frameNum;
+	int frameNum = 0;
 	void reload();
 	void reloadShaderonly();
 	void setup2(string _dir, string _nombre);
 	void setup(string _dir, string _nombre);
+	// Clone an already linked program without disk reads or driver compilation.
+	// Textures, feedback and multipass ping-pong storage remain instance-owned.
+	void setupCueClone(JPbox_shader &source, const string &name);
 	void setup(ofTrueTypeFont &_font,
 			   string dir,
 			   string _nombre);

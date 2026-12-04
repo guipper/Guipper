@@ -412,7 +412,7 @@ void ofApp::registerSurfaces()
 
 	s = JPSurface();
 	s.id = s.order = SURFACE_CUE_PANEL;
-	s.isOpen = [this]() { return boxes.getCuePreviewBox() != nullptr; };
+	s.isOpen = [this]() { return boxes.hasCue(); };
 	s.close = [this]() { boxes.setCueBoxByIndex(-1); };
 	s.bounds = [this]() { return boxes.getCuePanelBounds(); };
 	surfaces.add(s);
@@ -7636,6 +7636,8 @@ void ofApp::keyPressed(int key) {
 	}
 
 	if (pantallaActiva == NODOS) {
+        // Preparation/error must not leak editing shortcuts into the live graph.
+        if (boxes.cueBlocksEdits() && key != 'z' && key != 'w' && key != 'd') return;
 		if (boxes.quickImageKeyPressed(key)) {
 			return;
 		}
@@ -7829,6 +7831,7 @@ void ofApp::keyPressed(int key) {
 	prevKey = key;*/
 }
 void ofApp::keycodePressed(ofKeyEventArgs & e) {
+    if (boxes.cueBlocksEdits()) return;
     if (jp_text_input::controller().consumed || jp_text_input::controller().focused() || anyFieldFocused() || midiKeymap.textFocused()) return;
     if(pantallaActiva==SHADER_INDEX && reviewPanelOpen && shaderCuratedMode)return;
     if (shaderNameFocused && pantallaActiva==SHADER_INDEX) return;
@@ -8244,7 +8247,7 @@ void ofApp::mousePressed(int x, int y, int button) {
 		const int tabScreen = getScreenTabAtPos(x, y);
 		if (tabScreen == kCuePanelBarItem) {
             jp_perf::Scope event(boxes.hasCue() ? "event.cue.close" : "event.cue.open");
-			if (boxes.getCuePreviewBox() != nullptr) {
+			if (boxes.hasCue()) {
 				boxes.setCueBoxByIndex(-1);
 			} else {
 				boxes.setCueBoxByIndex(
@@ -9623,6 +9626,9 @@ void ofApp::shutdownApp() {
 	saveSettings();
 	midiKeymap.exit();
 	boxes.clear();
+    // Drain while the main GL context still exists; normal scene changes keep
+    // their bounded, per-frame retirement instead.
+    while (boxes.cueRetiredNodeCount() != 0) boxes.advanceCueWork();
 	closeAllLiveOutputWindows();
 }
 void ofApp::exit() {
@@ -9911,7 +9917,7 @@ vector<ofApp::ScreenBarItem> ofApp::buildScreenBar() const {
 		item.isPanelToggle = item.action < 0;
 		switch (item.action) {
 		case kCuePanelBarItem:
-			item.lit = self->boxes.getCuePreviewBox() != nullptr;
+			item.lit = self->boxes.hasCue();
 			break;
 		case kFinalStackBarItem:
 			item.lit = boxes.isQuickImageEditorOpen();

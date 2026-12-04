@@ -107,6 +107,23 @@ void JPbox_preset::setup(string _directory, string _name)
 
     loadPreparedState(xml);
 }
+void JPbox_preset::setupCueClone(const JPbox_preset &source, const string &cloneName)
+{
+    JPbox::setup(source.dir, cloneName);
+    tipo = PRESETBOX;
+    activeRender = source.activeRender;
+    parameters = source.parameters;
+    exposedParams = source.exposedParams;
+    exposedParamOriginalIndices = source.exposedParamOriginalIndices;
+    exposedTextureInputs = source.exposedTextureInputs;
+    viewportZoom = source.viewportZoom;
+    viewportPan = source.viewportPan;
+    activeRenderTransitionRunning = false;
+    lastCompositedActiveRender = activeRender;
+    activeRenderTransitionTarget = -1;
+    rebuildExposedTextureInputHandlers();
+}
+
 void JPbox_preset::setupPrepared(string directory, string name, const ofXml &xml, vector<JPbox *> &children)
 {
     JPbox::setup(directory,name);tipo=PRESETBOX;clear();boxes.swap(children);

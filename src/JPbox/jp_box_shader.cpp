@@ -364,6 +364,35 @@ void JPbox_shader::setup(string _dir,
 	datemodified = std::filesystem::last_write_time(ofToDataPath(dir));
 }
 
+void JPbox_shader::setupCueClone(JPbox_shader &source, const string &cloneName)
+{
+	JPbox::setup(source.dir, cloneName);
+	tipo = SHADERBOX;
+	shader = source.shader;
+	parameters = source.parameters;
+	vectorControls = source.vectorControls;
+	uniformDiagnostics = source.uniformDiagnostics;
+	for (int i = 0; i < source.fbohandlergroup.getSize(); ++i)
+		fbohandlergroup.addFbohandler(source.fbohandlergroup.getName(i));
+	fbohandlergroup.setupdragobjects(x, y, outlet_size, outlet_size);
+	setfbohandler_nodepos();
+	passPrograms = source.passPrograms;
+	passBuffers = source.passBuffers;
+	passMainChannels = source.passMainChannels;
+	passFbos.resize(passBuffers.size());
+	passCurrent.assign(passBuffers.size(), 0);
+	frameNum = source.frameNum;
+	datemodified = source.datemodified;
+	if (source.advancedMappingInitialized) {
+		initializeAdvancedMappingState();
+		advancedMappingState = source.advancedMappingState;
+		// Copy the already decoded guide instead of reading it from disk again.
+        // ofImage owns its copied pixels/texture; derived masks stay independent.
+		advancedMappingGuide = source.advancedMappingGuide;
+		markAdvancedMappingMaskDirty();
+	}
+}
+
 void JPbox_shader::draw()
 {
 	ofSetRectMode(OF_RECTMODE_CORNER);

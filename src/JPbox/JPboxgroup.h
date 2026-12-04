@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <chrono>
 #include <functional>
 #include <future>
 
@@ -25,6 +26,7 @@ class JPShaderEditor; // forward declaration
 #include "jp_box_spout.h"
 #endif
 #include "jp_box_preset.h"
+#include "jp_box_retirement.h"
 #include "jp_box_framedifference.h"
 #include "jp_box_paint.h"
 #include "../JPutils/jp_viewtransform.h"
@@ -399,6 +401,11 @@ public:
 	void clearCue();
 	bool applyCue();
 	bool hasCue() const;
+	bool isCuePreparing() const;
+	bool cueBlocksEdits() const;
+	const string &cuePreparationError() const { return cueBuildError; }
+	void advanceCueWork();
+	size_t cueRetiredNodeCount() const { return cueRetirement.size(); }
 	JPbox *getInspectorBox();
 	JPbox *getCuePreviewBox();
 	bool setCueBoxByIndex(int index);
@@ -694,7 +701,9 @@ private:
 	{
 		CUE_NONE,
 		CUE_NORMAL_PREVIEW,
-		CUE_DRAFT_CHAIN
+		CUE_DRAFT_CHAIN,
+		CUE_PREPARING,
+		CUE_ERROR
 	};
 	enum CueMonitorMode
 	{
@@ -1702,6 +1711,44 @@ private:
 		JPbox_preset *owner);
 	void destroyDetachedBox(JPGraphDetachedBox &detached);
 
+	struct CueBuildNode {
+        JPbox *source = nullptr;
+        JPbox *draft = nullptr; // owned by draftBoxes / its parent's children
+        int parent = -1, rootIndex = -1;
+        string uid, instanceUid, name, directory;
+        int type = -1;
+        int width = 0, height = 0;
+        std::filesystem::file_time_type fileStamp;
+        JPParameterGroup parameters;
+        bool on = false, bypass = false;
+        ofVec2f position;
+        ofXml custom;
+        vector<string> samplers;
+        vector<int> inputNodes;
+        vector<const ofFbo *> inputFbos;
+        int activeRender = 0;
+        vector<vector<bool>> exposed;
+        vector<vector<pair<int,int>>> exposedOrigins;
+        vector<JPbox_preset::ExposedTextureInput> exposedInputs;
+        float zoom = 1.f;
+        ofVec2f pan;
+    };
+    enum class CueBuildStage { Create, Storage, Links, FirstFrame, Publish };
+    vector<CueBuildNode> cueBuildNodes;
+    size_t cueBuildCursor = 0, cueStorageCursor = 0;
+    CueBuildStage cueBuildStage = CueBuildStage::Create;
+    uint64_t cueBuildGeneration = 0, cueWorkGeneration = 0;
+    uint64_t cueLastUpdateFrame = ~uint64_t(0);
+    bool cueUpdateRequested = false;
+    bool retiringCueHistory = false;
+    string cueBuildError;
+    std::chrono::steady_clock::time_point cueBuildStarted;
+    jp_box_retirement::Queue cueRetirement;
+    bool startCuePreparation(int sourceIndex);
+    bool cuePreparationSourcesMatch() const;
+    JPbox *cloneCueNode(JPbox *source, bool includeChildren, bool preserveSourceType = false);
+    void failCuePreparation(const string &reason);
+    void updateCueDraftGraphNow();
 	CueState cueState;
 	float cuePanelX = 24.0f;
 	float cuePanelY = 360.0f;

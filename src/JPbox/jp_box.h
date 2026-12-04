@@ -394,6 +394,8 @@ public:
 	// one, and anything holding a name silently rebinds or breaks. Live-output
 	// source selection holds this instead.
 	//
+	// Never serialized or copied from a draft: identifies this object lifetime.
+	const string instanceUid;
 	// Empty only between construction and the first mint/load. Unique across a
 	// whole composition, nested group children included - JPboxgroup owns that
 	// guarantee, see repairBoxUids.

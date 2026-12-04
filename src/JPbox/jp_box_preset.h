@@ -45,6 +45,8 @@ public:
 	~JPbox_preset();
 
 	void setup(string _directory, string _name);
+	// Allocate only the group shell; CUE builds descendants incrementally.
+	void setupCueClone(const JPbox_preset &source, const string &name);
     void setupPrepared(string directory, string name, const ofXml &xml, vector<JPbox *> &children);
     void loadPreparedState(const ofXml &xml);
 

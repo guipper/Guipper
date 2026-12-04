@@ -73,9 +73,9 @@ void apply(const std::vector<JPbox *> &boxes,
 }
 }
 
-JPbox::JPbox()
+JPbox::JPbox() : instanceUid(jp_boxuid::mint())
 {
-	uid = jp_boxuid::mint();
+	uid = instanceUid;
 	// In the constructor, not setup(): a box can be linked by load or paste
 	// before either setup overload runs, and &fbo is stable for its lifetime.
 	fbohandlergroup.setOwnerFbo(&fbo);
