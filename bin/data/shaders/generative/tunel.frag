@@ -66,9 +66,9 @@ float de(vec3 p)
     vec3 p2 = p;
     // obtengo el id de cada aro del túnel antes de usar fract más abajo para repetir la coordenada z
     float id = floor(p2.z);
-    p2.xy *= rot(sin(id + time*movspeed*.1)*5.); // roto en xy según sin de time + el id que genera el desfasaje
-    radialCopy(p2.xy, 12.+sin(time*.1)*5., mapr(radial2,2.0,5.)); // copiar radialmente
-    p2.z = fract(p2.z) - .5; // copiar en z
+    vec2 ringXY = p2.xy * rot(sin(id + time*movspeed*.1)*5.); // roto en xy según sin de time + el id que genera el desfasaje
+    radialCopy(ringXY, 12.+sin(time*.1)*5., mapr(radial2,2.0,5.)); // copiar radialmente
+    p2 = vec3(ringXY, fract(p2.z) - .5); // copiar en z
     float ring1 = sdRoundBox(p2, vec3(0.01,.32,0.01), 0.2); // un sólo cálculo de la distancia a la caja genera todo el tunel
     float d = min(ring1, min(light1, light2)); // combinación del túnel con la distancia a las luces
     return d;
