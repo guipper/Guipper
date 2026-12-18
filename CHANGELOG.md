@@ -7,6 +7,12 @@ límites se registran por separado en `mds/PRUEBA_*.md`.
 
 ## Sin publicar
 
+## [0.1.0-beta.10](https://github.com/guipper/Guipper/releases/tag/v0.1.0-beta.10) — 2026-12-18
+
+- El instalador Windows x64 incluye 288 shaders en IMPORT, entre ellos Transform, Kaleidoscope, Mix, Mirrorquad, Star Nest y Soul Torus. La beta.9 incluía solamente cuatro efectos y dos ejemplos.
+- Hay un ZIP para agregar la misma biblioteca a beta.9 sin reinstalar. Se mantienen las rutas originales y las copias personales.
+- Se corrigió la compilación de once variantes de generadores, entre ellos Tunel, P5D y ParticulasCubos.
+
 ## [0.1.0-beta.9](https://github.com/guipper/Guipper/releases/tag/v0.1.0-beta.9) — 2026-12-18
 
 - El instalador de Windows x64 incluye cuatro efectos en IMPORT. ASCII convierte la imagen en caracteres, Edges dibuja contornos de neón, Lighting3D agrega relieve y reflejos, y FeedbackLimitDisplace4 genera estelas con movimiento y tinte.

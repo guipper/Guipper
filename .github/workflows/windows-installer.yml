@@ -54,8 +54,12 @@ jobs:
           $Installer = "dist/Guipper-$Version-windows-x64.exe"
           python scripts/release/test-windows-package.py --installer $Installer --stage dist/windows --output "$env:RUNNER_TEMP/guipper-install-check" | Tee-Object -FilePath dist/windows-package-test.json
           if ($LASTEXITCODE -ne 0) { throw 'Installer validation failed' }
-          $Hash = (Get-FileHash $Installer -Algorithm SHA256).Hash.ToLower()
-          "$Hash  Guipper-$Version-windows-x64.exe" | Set-Content -Encoding utf8NoBOM dist/SHA256SUMS.txt
+          $Pack = "dist/Guipper-$Version-shaders.zip"
+          python scripts/release/shader_pack.py --stage dist/windows --output $Pack
+          if ($LASTEXITCODE -ne 0) { throw 'Shader packaging failed' }
+          Get-FileHash -Path @($Installer, $Pack) -Algorithm SHA256 | ForEach-Object {
+            "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)"
+          } | Set-Content -Encoding utf8NoBOM dist/SHA256SUMS.txt
           Copy-Item VERSION dist/VERSION
           if ($Version -notmatch '^\d+\.\d+\.\d+-beta\.(\d+)$') { throw "Expected a Windows beta version, got $Version" }
           Copy-Item "release/NOTES_WINDOWS_BETA$($Matches[1]).md" dist/RELEASE_NOTES.md -ErrorAction Stop
@@ -65,6 +69,7 @@ jobs:
           name: windows-installer
           path: |
             of/apps/myApps/Guipper/dist/*.exe
+            of/apps/myApps/Guipper/dist/*-shaders.zip
             of/apps/myApps/Guipper/dist/*.txt
             of/apps/myApps/Guipper/dist/*.json
             of/apps/myApps/Guipper/dist/VERSION
@@ -95,6 +100,6 @@ jobs:
             echo "Release already exists; choose a new version instead of replacing it."
             exit 1
           fi
-          gh release create "v$version" ./*.exe SHA256SUMS.txt windows-package-test.json windows-build.lock.json \
+          gh release create "v$version" ./*.exe ./*-shaders.zip SHA256SUMS.txt windows-package-test.json windows-build.lock.json \
             --target "$RELEASE_COMMIT" --prerelease --title "Guipper $version — Windows x64" \
             --notes-file RELEASE_NOTES.md
