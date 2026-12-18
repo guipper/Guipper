@@ -216,6 +216,1710 @@
       "sha256": "914f9fd1ea07f790659bd007f8d27a788c948648aa4fd2e3fba1046afd222916",
       "license": "MIT",
       "source": "Guipper repository"
+    },
+    {
+      "path": "shaders/blending/add.frag",
+      "sha256": "a6a1413af50365d640dc4a3eae94b10a74f6b5d3b2da6da5bbd2a9257e7c1eac",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/addtextures.frag",
+      "sha256": "f647389e35c9aaa385b601dffcedbfbe53a666c67cb1bcac042769b5ac468759",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/allblendingmodesinoneshader.frag",
+      "sha256": "c64905e84068b0e81b4a059b9387a98c0bdf1e3382548480b9ab3e2768233b33",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/average.frag",
+      "sha256": "75af8338bd4d1c71536f50fe899b4b8dbe5b264556a9e02e2c32273a64e1586c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/blendstich.frag",
+      "sha256": "5357ff0168a5a606059d3a60da60cf0766a65f56ba76fded5b158ad8e88990ab",
+      "license": "MIT",
+      "source": "Guipper repository (7b8af64ce2f4)"
+    },
+    {
+      "path": "shaders/blending/chromablend.frag",
+      "sha256": "404f9d40ede9640895c76a9929d1f4286a99e43e381dd0ce7efd998323e1b2ae",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/chromadist.frag",
+      "sha256": "5bf7f2b21ed77a4cd27d3e7c5b95633ea7c51087bbd507dfeae41d8fa2567cbb",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/colorburn.frag",
+      "sha256": "fd738032ce36b08243ccbfa27b4793049c7aba0ce4bde34ba59edf792a1065bf",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/colordodge.frag",
+      "sha256": "ed9745684f63cc45e20564e1422c95ab161cbd718da628492f098bc158dcd117",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/darken.frag",
+      "sha256": "5f3029be008c515182cd3d61c3ab9613b22eb55df7a809616c54d86d45a299da",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/diference.frag",
+      "sha256": "5536c6add6280254a3c1aa280a281840efded20c8cc70a737ece46610abddf6c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/difference.frag",
+      "sha256": "6a8172ecd9edc91d849b1226e9dda5e2ec2c90af043bd990d11365dba30df9b9",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/exlusion.frag",
+      "sha256": "cd59014a05ab698621ecf65f8f4b9a370be4bc398db09abf0bc2084af91f5f28",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/glow.frag",
+      "sha256": "a3f021a04e73e1e4210dd53bcd545abc0df75e6aa5c48781896e2f00f4ca65de",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/hardlight.frag",
+      "sha256": "9f8eae97ebd18ee525b8fcc4e5654ac0fc68294837829ca03b8359eed71662cd",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/hardmix.frag",
+      "sha256": "89f250f8ad7f63243ab0c44cff70a295d818b03e1afaade4f3234080663f1f6c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/hueblend.frag",
+      "sha256": "1d67edc77fd477ca6720a55d11d31111f35ac349efa826b752379c0c322656c2",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/lightnen.frag",
+      "sha256": "81e8e101587bb06c5730354bf612f57abf53e2c4e84c86b2b1eb8fb0480189dd",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/linearburn.frag",
+      "sha256": "0eb086d32ab09442c3e87dc3afae71c1beb792a50bf4169a93ec18cafa959106",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/lineardodge.frag",
+      "sha256": "debd33e4318424e8f5a41bde97a86daa265e1cf845188729821c838a8115ee4b",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/linearlight.frag",
+      "sha256": "99685dd23b766e319ecbfc678808ac9d07f0bdc77d9e25ce22f6cf7649de1d1c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/mask.frag",
+      "sha256": "26b3ed583c4731c1e87a37e0f0eb8b9dca208452a3ddfb9d8e941be5110828cf",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/mix.frag",
+      "sha256": "c4d286901cb58d92cbea2738ddd88fe5ccf8a04b83501db71d8c8ea997c53e73",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/mixdisplace.frag",
+      "sha256": "4b49bafb26b014d61dc16a677cafbb9424967994a36ecd72b4a9983d180cf3df",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/mixdisplace2.frag",
+      "sha256": "b73930674fa00d3fecb6d46d331df372b78593f5e138b3c5b9a63e26b146f25c",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/blending/mixdisplacescalefalopa.frag",
+      "sha256": "1e4f96a926f4f749e91f7572ad590a7df8946b53f3a59584a843459658e11a65",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/blending/mixonmix.frag",
+      "sha256": "4f09f5ab7d3a2b73212b25ad396db2c39bbb76db7cfc8d595e3b06d8cf006d96",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/mixonstep.frag",
+      "sha256": "23f88d8ba3cc72f58ffae7472eafaaafb51039ea6a6395ce8b80623cc5bf865a",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/multiply.frag",
+      "sha256": "e17e311aef99114dbb7dd1d72bf218e634d406174208c96d20501b5ea46f4f93",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/multiplytextures.frag",
+      "sha256": "25ccbf0526a00dcffbf845a2d10eceb8bc924c3cf37ef77574bda526a84d1724",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/negation.frag",
+      "sha256": "662741c5a4cd9833a11c21b41a49b9ecf461bf34959bbfdaf802efd410bb2281",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/normal.frag",
+      "sha256": "f3172bbf63dea164a7a33e24acbf6b6ec0d563791fc53927a6582c31647c2981",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/overlay.frag",
+      "sha256": "6783e73080c663c97b4fb4c1b0c5d604499ffe0a77ae4f1c204e3abe3b76aa69",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/overlay2.frag",
+      "sha256": "1b5c45869a85ec86256f2ba02ca3c820ee436dc135bdd1125748da779e2cf874",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/phoenix.frag",
+      "sha256": "6024a630a0e43d0400b72ec45e7f9db0a0e0d4a85a14916d56abd7675649867f",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/pinlight.frag",
+      "sha256": "03e469e301f0051ab149b082ccf986b4c04e0832f740fcbacdd3d9aa80b17e04",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/scaledisplace.frag",
+      "sha256": "0de465a15f40a8a39cd936c46de4599182d7ff48d9a9a97ceb39dfa5b7852d24",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/screen.frag",
+      "sha256": "7c028e29aa88b9e4d975a16e51bebe5a387005eeeb27616170f39f66bb0d1370",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/softlight.frag",
+      "sha256": "4dc04c0c0957c5e226e7267f381c0329727e3c96a36c10b2e87215f252a38a6f",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/substracttextures.frag",
+      "sha256": "82226785ad44fd03ca6382bc713d96020f522fdb5da71c49b1ac7981f0ff5f71",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/blending/vividlight.frag",
+      "sha256": "4efeebea9150128f9074aa28f3461ea455c59d4dc3dc376ecf23e7dc6aedeb12",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/contrib/comicblobs.frag",
+      "sha256": "1f49f64ae6de814485777da8fe978a6dc21f0e004cdb303ad857d2aba6822a38",
+      "license": "CC0-1.0",
+      "source": "Blackle Mori (1942f5163291)"
+    },
+    {
+      "path": "shaders/contrib/discostartunnel.frag",
+      "sha256": "5e9e196411e7003d420160421d4359ad65118ea153136f09e7f5fa782f9dbe37",
+      "license": "CC0-1.0",
+      "source": "Disco Star Tunnel (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/contrib/hyperspacetunnel.frag",
+      "sha256": "b5ea176ec53a77c53e84cf20fe242db9a75ed2d67f8427ba89ed2790b74ec5a6",
+      "license": "MIT",
+      "source": "keiranhalcyon7, based on theGiallo (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/contrib/starnest.frag",
+      "sha256": "d9870a7a02b193dbd310647e72f5b2e6072ff922d7ad1831e3eebd9dab9b8147",
+      "license": "MIT",
+      "source": "Star Nest by Pablo Roman Andrioli (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/3Dmap.frag",
+      "sha256": "6b170b26d0efa5d1ab09ff4919aa193ffa5a7292eb47468f4d45afcc3d248101",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/FractLines.frag",
+      "sha256": "83a94141600bf320120244c7e11a9b4fb73bd93d95406e77f36de22134ba551f",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/FractLines2.frag",
+      "sha256": "2b7aee83af83aed70652887ac9fd8475f175145880383417c95a7910c8b61117",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/aesteticpolys.frag",
+      "sha256": "b78bb3e3b722a3aa8a4512881070e15ab1ab402736aae638767860f7b2055596",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/allpaterns.frag",
+      "sha256": "c2f2c5db852f097648b94df825a6546c1a4a50264d9d6c6f69c59bf43ab1a6e4",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/anillos3D.frag",
+      "sha256": "3b6a0cf9437c22a74c971f91a83e5b68c259d3b630eabdb58a970b876ea266b8",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/atomdistort.frag",
+      "sha256": "584934270374841721d84954bb56a74e790c61ea5d03586a7451387038f33ff7",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/generative/baby.frag",
+      "sha256": "cd683ffbe69b0f95b90df03eab02f180636cd5a5534fedfe8c10a3140df574ab",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/baby2.frag",
+      "sha256": "a8f10ddfeb1ba6e761d2029d5511e2262d1eab85bdd92137197fa3328f2c8377",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/baby3.frag",
+      "sha256": "671b4adbdd9138450d003f428f1691e10ad7e8674063ec032947e1fcf82ead96",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/basic2.frag",
+      "sha256": "93d139bea7bb3cf8ffbaefa67a9c347f5e266ebe6527baf4f7d75e9993a50892",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/beach.frag",
+      "sha256": "155884fd3be6fa3c4126966e47d5fe4c0a35066099fca8cc264d457f6f19899c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/bicho.frag",
+      "sha256": "2a22eedfc136e1b29d080535f3136b1fd60e9211e6f17d28e665b78ceb2d756d",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/blancoia.frag",
+      "sha256": "985a10adbc8e75a679900085e0bbb8381d9dff22633b31eeae6a4be4a5224b95",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/caleido.frag",
+      "sha256": "3e435f36d6f30b3677e7a462e3068483708c3317eca33e9cc9055b4ee981c1e2",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/circuits.frag",
+      "sha256": "9c248d6919f3d6b3771e536d4088ba9dd013a863488bc8079f3a02a8247bfb5c",
+      "license": "MIT",
+      "source": "Guipper Circuits (MIT notice in source) (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/circulofeedback.frag",
+      "sha256": "cb3f09bba8a4387e293ae5f602be4ab206eabb708b9e0ba9e9df88b55afa11e7",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/circuloresolution.frag",
+      "sha256": "aa7205a028609a191f6c23f987970f0686db7b41f167aff40d9cc5bf14920355",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/circuloresolution2.frag",
+      "sha256": "b3e4baf70ced10636895ac6e2bf7e5acf927164e6be8f045b8f1b499ae703c74",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/circuloresolution_doble.frag",
+      "sha256": "47a20821944d8bbb15cae0faa6275793c7e6e6727d4ea0e7bc0d42ade78ab54a",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/circuloresolution_feedback.frag",
+      "sha256": "8daf599f2745f2de82e133d15eca771620aec06d0b6586663131a7f2e629c75d",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/circuloresolutionprueba.frag",
+      "sha256": "141454010b1b5808f46ecc0f1b21991fef813e21e28e5fca2d52d60021f482aa",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/circulos_chela.frag",
+      "sha256": "02df0fd3c5295f08c9d38390b57bb69fc2de04a39ea83ead27a6a58cbcf28688",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/circulotommy.frag",
+      "sha256": "02df0fd3c5295f08c9d38390b57bb69fc2de04a39ea83ead27a6a58cbcf28688",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/cocacoca.frag",
+      "sha256": "eb5ec0d1d24fdb845c47fb41e35a8d6080c3186f6af42183d6e554c8b5e30276",
+      "license": "MIT",
+      "source": "Guipper repository (7b8af64ce2f4)"
+    },
+    {
+      "path": "shaders/generative/cocacoca2.frag",
+      "sha256": "52ab74004358b5cde10c465507c917e9468b6cb700ab22c63fb426be82dbb46b",
+      "license": "MIT",
+      "source": "Guipper repository (7b8af64ce2f4)"
+    },
+    {
+      "path": "shaders/generative/coliflor.frag",
+      "sha256": "d370ea12e0aea9b305d9e501fd8fab623e19e1b260cb81394c97abc03e94082f",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/coliflor2.frag",
+      "sha256": "cc1077a4c484dc8805bdf1c3379f641b2bb5f95fd098c0a87a3e8f576b316446",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/colorin.frag",
+      "sha256": "4f568ac3e087012714060a38c8931568923d5cdd79dc6287efb81648586e670b",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/construituciudad.frag",
+      "sha256": "25d9c3d02c8350c8b632bc75359153092fdb11c7fcae3d64f1becfe72505c075",
+      "license": "MIT",
+      "source": "Guipper repository (8d6ccfae0a20)"
+    },
+    {
+      "path": "shaders/generative/crazyraymarchingsphere.frag",
+      "sha256": "6f78dead1d02740ef13aa4b9fa077b8a174a417fa7f6385c650e32edb78bd4aa",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/crazyraymarchingsphere2.frag",
+      "sha256": "f154a9177ddc74ad7349575f4a15e5a100b2b53859df0415aac30d84469b2197",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/degrade.frag",
+      "sha256": "f09383878f1819b28d657367c39e45b9ea5ba6d3184463ff39dd9a0d649645fb",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/demonic.frag",
+      "sha256": "eceeb04eba0d864b2163c4ebf7ef128a214d4154c8aff8f9041d6a2d284c3971",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/demonic_fxhash.frag",
+      "sha256": "ba5166ab5e4449073a574103d98c1dec9dbf0d463729ea02ebb5f1718c729e41",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/dientes.frag",
+      "sha256": "920e6f2108783ac668ec57ec26a610d9e19f31dac28eaf93de21f2f42ca58193",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/dragon2.frag",
+      "sha256": "17151d5959db62d93736d4162c6c753133a79c946f4cf50fc4c156faf5aadd51",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/dragon3.frag",
+      "sha256": "9a880cf1c92cb5c9ee87f2894cf5b05990dc788ceb452694ea303dda5ef8516e",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/dragon4.frag",
+      "sha256": "04c5af6e3910935ddaa6639cfa1e53ad33242e9aa97f97cf27fd907d47f3f653",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/dungeoncritter.frag",
+      "sha256": "b126294b64d64b4ce5f0a23d883c9c928f9572a433dee445ec1ae0bd525e68bd",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/emerging.frag",
+      "sha256": "f8c1682cd0f46a387299be72170e17dfec7479852a5d1bd5d2f19f501fefcc4a",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/energizer.frag",
+      "sha256": "b160875b07eff914b9b36f1464a52f488916d9f401fbe1d6968b08448e5e24d7",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/esterioscopiaPV.frag",
+      "sha256": "b6e23fbee0d184e37820a6749203dd1138b0a6107a2093c1f13b288911ed0deb",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/ethereal.frag",
+      "sha256": "d26a1a704b3afb23f8fcdd50af5503522f1773918084b7b45335d5689ad3b82d",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/fbm.frag",
+      "sha256": "6c62a8b2f01daf15ca10d56880c60315621d0252055a153c869d76d40c633bb6",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/fbmvuse.frag",
+      "sha256": "25cb1d107841dbe952c66fc4bf5accf32e687ac1bbb93334030c0aed45183eab",
+      "license": "MIT",
+      "source": "Guipper repository (8d6ccfae0a20)"
+    },
+    {
+      "path": "shaders/generative/feedbackballs.frag",
+      "sha256": "a57855495427e7c0a222de6bf33a598a99e9c85c3fec5ae4b09f0a8bd8b24bad",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/feelingeldorado.frag",
+      "sha256": "b10e2c4dd007d3b7c499150e8be38fb448cf479ebd0a4a964810fd6db3e1b86a",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/fluido_mouse.frag",
+      "sha256": "f7da2def1f4f609da49819dd08a17fd230e79402ea37ae36600636c6f1d7e63c",
+      "license": "MIT",
+      "source": "Guipper repository (9396ccace061)"
+    },
+    {
+      "path": "shaders/generative/grid.frag",
+      "sha256": "9c5764f849736869d370d451bbbdecf5f70a7414f3293762fd5ef49f5724302d",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/grid2.frag",
+      "sha256": "25c56957a48b0d0e51161e5a950ba9d40f61075c19d176a55a3c42a0b880fc75",
+      "license": "MIT",
+      "source": "Guipper repository (7b8af64ce2f4)"
+    },
+    {
+      "path": "shaders/generative/helados.frag",
+      "sha256": "be4c7bad8fe993a8f850a88f509e81e16e60c3d6980a92dd5cd2617bf272a443",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/helados_mod1.frag",
+      "sha256": "60645c8a7bf2eeb9efbaa9dd0160e6e2567918695835a78ee7762c4e390fe25b",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/helados_mod2.frag",
+      "sha256": "9d13223b907b3ce9698c7fde287a7a44b99ef51d7d1872d491cbbe40c41e4a41",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/helados_mod3..frag",
+      "sha256": "276a8d0d77f6688b1fb7643aa44f5ef7135ca735c83651862c140342816ca4a3",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/helados_mod4.frag",
+      "sha256": "6e0b1e1d1d2d1c48b621afc1a31f2881f3b666cb34d58ad01dfe55428275dda9",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/heroevj.frag",
+      "sha256": "209f7d91cc61b1dd6c961fc566344374cb1927727604e4b20af10d8ca8cef811",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/hippielava.frag",
+      "sha256": "b41d5d0607b0c852c699e7a31f052bb15b361ccf5616f58b19a71704d6a3b364",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/humanmeatgrinder.frag",
+      "sha256": "e042dc6f05791983843542c4fc1c4f6fde873e0da8de3c26eebad7c41c22b811",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/humanmeatgrinder_fxhash.frag",
+      "sha256": "b9ab7eebad1135dc9ea6bfe17ca253196cee26a33f1dd1eed699ba21a80a24a4",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/infection.frag",
+      "sha256": "753d68c048f9fb9eeabccf1108fff7c2ba51a5c44133b20d83671a9ec4d19aa8",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/jupiter.frag",
+      "sha256": "f30218fdd6eec58d1e8d35ab7d0ee25f517557e00603e8c10e4087dd7aa04693",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/jupiter2.frag",
+      "sha256": "5e8f099b3af1329685ecb80eaa9b92206dfe98331674326c28b9b25770750075",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/jupiter3.frag",
+      "sha256": "cc1c894719184cc55fe0ef1958edd090e47705571cd22a85fd2dc1d71d512295",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/klingon.frag",
+      "sha256": "06a74811407b7c7084b28c96b14c719f03c2b882c44b088e208f6a278983769a",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/klingonfxhash.frag",
+      "sha256": "57a0f6d47252a0010e88ea4f4a51d910b91de11af93a9cd488f23f166f92c34c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/ksetmap.frag",
+      "sha256": "49f3e281260697a5637a71fe022e2fb3a0fe8f905a961f7c29a9c67a8aff6d91",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/ksetraps.frag",
+      "sha256": "3fbc2beba1fc32e58da1ecdd514f179bde95a8cc10d6b3ae3cb08b97b81aac87",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/ksetraps2.frag",
+      "sha256": "d9b887d6561fd3ba42d07ee60977d22511ca1c4086de899a858c5f66c356e9e8",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/letter_columns.frag",
+      "sha256": "092bcfeb74b2f010e76fb70b36093ad2680cf40fc563d8940b4726c99309cd84",
+      "license": "MIT",
+      "source": "Guipper repository (8d82b9df24aa)"
+    },
+    {
+      "path": "shaders/generative/lineasrojas.frag",
+      "sha256": "56c66e4803d7ec9e330b3bfe1a7b2448a114eafc5e0479a34440f1ba2a7eefa0",
+      "license": "MIT",
+      "source": "Guipper repository (8d6ccfae0a20)"
+    },
+    {
+      "path": "shaders/generative/lineasrojas2.frag",
+      "sha256": "56c66e4803d7ec9e330b3bfe1a7b2448a114eafc5e0479a34440f1ba2a7eefa0",
+      "license": "MIT",
+      "source": "Guipper repository (8d6ccfae0a20)"
+    },
+    {
+      "path": "shaders/generative/lineasrojas3.frag",
+      "sha256": "ec70b68b4639b76bee29476f6418f7bed1d1d406967a54adb463f634726bf3b4",
+      "license": "MIT",
+      "source": "Guipper repository (8d6ccfae0a20)"
+    },
+    {
+      "path": "shaders/generative/lunafns.frag",
+      "sha256": "ca440a5e705d717facfe754936c17d41c60a9e6ade356067a1718ccaa4f05f15",
+      "license": "MIT",
+      "source": "Guipper repository (8d6ccfae0a20)"
+    },
+    {
+      "path": "shaders/generative/luzysombra.frag",
+      "sha256": "9696b93491360f10c30d0a0853810d79916952e8c03396504866a714bac70f01",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/metioritosfalopa.frag",
+      "sha256": "e4ca05f73dede8032f22e72f5098b0015e144e05abfb2a49de61fc6586a2a844",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/metro.frag",
+      "sha256": "3cf52603e96534327b79d4e6c181336ffcfd6d3db3d8a1e9df199422a8550bcb",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/miprimerrandom.frag",
+      "sha256": "666ec891e4405af26102ac09660452a8e49b22a80412af5afdeb88363ccaa739",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/moco.frag",
+      "sha256": "ded71148d9aac4b50f56699c3098c3bd81e8c82e23c3533f55a7d8f2c77d35e9",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/negroia.frag",
+      "sha256": "fad644f6d45d1367fb214a329845e1476136d7de46dd84d5d752bae7bd179f0f",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/noiseparty2.frag",
+      "sha256": "ab50d32a4969f2e25e9d3233e53a5addbf9cc8f7ca31b7a0a319fa625846eb71",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/noisepartyfxhash.frag",
+      "sha256": "8ad4bc62a49c698b431a15fc522a6e5308484be608f0a3ad537a7d95eeb86624",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/nubes.frag",
+      "sha256": "f54f13492a643d52c2ebcb324d0232c154f1f6aafb2158868b6586a67cd4d938",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/nubes_sanjuan.frag",
+      "sha256": "ac912a03147a8d5d55c5b1b39c40a2606c558e8ce58b4656415e99c5fd9cc3dc",
+      "license": "MIT",
+      "source": "Guipper repository (bf55da06d5be)"
+    },
+    {
+      "path": "shaders/generative/p5d.frag",
+      "sha256": "52c221264a7660806bd81307f4c377d0db992f04444c9f1c94479a3581bfbca0",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/p5d_#.frag",
+      "sha256": "52c221264a7660806bd81307f4c377d0db992f04444c9f1c94479a3581bfbca0",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/p5d_2.frag",
+      "sha256": "9ad7e22ae67a60ad9549f7b95d11ea5401d0f98f34db4f1a867393de2bf505c2",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/p5d_3.frag",
+      "sha256": "9a9111bc894daffe8177fd3f962f38f8150762d5dca09dd5a30bc3dae21c321f",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/palos.frag",
+      "sha256": "db31edbba8ae58a98fa04d199f702199b484831decbc256575590ba90a7dc05a",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/pamilo.frag",
+      "sha256": "ccda654a2fc789e67ee284807263ab28760f05abd62fea41fa34908a146ef3b5",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/particulascubos.frag",
+      "sha256": "d01289988ccb0124fb7a7ea999b0eb16567ddc97e1ff8933db62670bb2e54704",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/particulascubos_fxhash.frag",
+      "sha256": "d01289988ccb0124fb7a7ea999b0eb16567ddc97e1ff8933db62670bb2e54704",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/perlinnoisefires.frag",
+      "sha256": "25b706c854e5d01435ed486363118c289366b9278aee494dcc7abac377227e0d",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/planetchild.frag",
+      "sha256": "c366b65bb43bc6485560e84082a8d72668d2d037abd8539c3f5aaf23ad013658",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/polysuperfractal.frag",
+      "sha256": "29c011f86ff623a1cec382aba89cf5410dfd5e7d841336eca379adaf2fd668e6",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/poster.frag",
+      "sha256": "e9943b0ce52495a2065b981b8d46c08b73731e34c08591c96b4371168347fff2",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/poster_fxhash.frag",
+      "sha256": "47ee1bd5258a434d9c9c1666397697fc9603e19a1396b5b50520e06f083d1193",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/quad.frag",
+      "sha256": "205f757983cf21cd8ab71f4928ee2403d588dacd93fc4d5072bc9d073f9fea90",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/radialmadness.frag",
+      "sha256": "9e7af62dafb0868210afc3a20e95a0cce9f0636193b68aedae79753aa122d52c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/random.frag",
+      "sha256": "93f08fc100a98ef4166c98ff75c6d868c255d367539fd41a6647ad1a8a0990ee",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/randomaxxion.frag",
+      "sha256": "5850c81e2c3b72dccb8b3e3638a622c166590d9648216cedf55e8b9a16eddf48",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/randomfxhash.frag",
+      "sha256": "5a7c4941ba417bf05212a4f7c4ef3fa73899218dda88309679bb95e5e3035c11",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/rayshader.frag",
+      "sha256": "2bfd8c06d5310e2c116d5fb31a1410ed8534a3138cb574dbe79f25de0286706d",
+      "license": "MIT",
+      "source": "Guipper repository (bf55da06d5be)"
+    },
+    {
+      "path": "shaders/generative/rbstar.frag",
+      "sha256": "c1692db4cf6d3ae17d1ba9f2617f8c3c90d3083ad3150b29f9c75c590fa04cbc",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/rbstar2.frag",
+      "sha256": "1865b14f3bef5fdf6c4de37a3a0629c33d6635533e1298af14f90a865931ffc4",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/rbstar3_falop.frag",
+      "sha256": "31c9860ed854c1091aa2c0496397bfae6d82bfc4fc8a8239cafe0ef403071deb",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/rbstarfxhash.frag",
+      "sha256": "e16220e60aa34551e1026c0d1f244db9d9501dfb4ab553f8a09ae86b48e87a9f",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/reaction_diffusion.frag",
+      "sha256": "0e8a8ce4d5b5a07d0cf5b82f17a79653f9178dde6476698f7db5642f21810965",
+      "license": "MIT",
+      "source": "Guipper repository (9396ccace061)"
+    },
+    {
+      "path": "shaders/generative/redbullstarnestv3.frag",
+      "sha256": "876fb8b9fba395adf581a02566419e24df7af1ebd4075b395f45dc84bf97d661",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/redlines (3).frag",
+      "sha256": "357383e74184bd3f4e8f3fcfdc801aea7c4622c3c9ce46b2560e47f33d7ebe23",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/generative/redlines.frag",
+      "sha256": "557b27957ddf79054ba40824b2d1d11b7a92ee90fc3f9272fb7d1b671324dfe7",
+      "license": "MIT",
+      "source": "Guipper repository (33ff324e9640)"
+    },
+    {
+      "path": "shaders/generative/rmtest2.frag",
+      "sha256": "e222d91b88cc3deb7a393d77594f2edfdd5d362cb879fe5ba4bf7ebca8cd581e",
+      "license": "MIT",
+      "source": "Guipper repository (0863c3283d01)"
+    },
+    {
+      "path": "shaders/generative/rxr.frag",
+      "sha256": "30e14a0125af9bb51dac824afbac15482a9a9b440c3d26c902e04b0129481393",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/rxrpure.frag",
+      "sha256": "dcaa14240072f5c286efab432cecbcbdf528c23cea1541892df353115b2ebc18",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/rxrsun.frag",
+      "sha256": "68abf5c46309d418d1d7633838b26b2b92633741262731cd2bd716a70430f2ca",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/simplelines.frag",
+      "sha256": "ce7798389ad79cdc2e051d38653157c8a9c1df23530e5579098e215ec1188e4d",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/simplelines_2.0.frag",
+      "sha256": "51017be139f21001c142d4416074bbac0883238cbda17daff7094dc3e60575bf",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/sinparticles_fxhash.frag",
+      "sha256": "e914dc9512b79b8f61419614bd5896966691ec4181ff2e044e6972aef063f6e4",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/sinparticles_v2.5.frag",
+      "sha256": "b8b2c6348a0f3f5711e84934601d8a4139b166a824f682ba54362ac2d00cdb8f",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/sinparticles_v3.frag",
+      "sha256": "f40235cca4c5e3f8f55850a261f93035096f37983a1390ce091c30a558246a08",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/sol.frag",
+      "sha256": "8cc2721018ceca084c153c1c0a3d19342bbcdc61b5cb0ba44209b8a7b7dad1af",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/solfns.frag",
+      "sha256": "2f75b440e19bcbb2bf55366fb354297e4fe3a494818906ee41958cccd7dc3f2e",
+      "license": "MIT",
+      "source": "Guipper repository (8d6ccfae0a20)"
+    },
+    {
+      "path": "shaders/generative/solidcolor.frag",
+      "sha256": "9d943d6aebba36d17fe11453b79e0bafddb29c7e31b0c1f1a948ddd43e1592b3",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/solidcolor2.frag",
+      "sha256": "f84a57b9178a4eefb590f50284536d0a856972ede3cdd5412af8abff242a0cc8",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/soul_torus.frag",
+      "sha256": "21e323361e19bc425ad27478943bdc81a5d7ce8230621eea322a2c319e1b2496",
+      "license": "MIT",
+      "source": "Guipper repository (f50243218a04)"
+    },
+    {
+      "path": "shaders/generative/sphereextrude.frag",
+      "sha256": "069475ae2fd67089abda6f7a54aeb216da5672289fc184e00df1b3235443b0b2",
+      "license": "MIT",
+      "source": "Guipper repository (0863c3283d01)"
+    },
+    {
+      "path": "shaders/generative/tecnoneon.frag",
+      "sha256": "89d353a550afa093516860513464b7ef69a9aee5e41af30a089dcbd439eea684",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/thestartofsomethingbeautiful.frag",
+      "sha256": "f631aab82830c00d9bd58b2f99828ec96a2cb4a142d6e18074a12be98150045f",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/generative/torsionengines.frag",
+      "sha256": "3d2bd6b555497119cad629c9e4c47ccd25a58989504b4a1cccac2ec0b99a48d8",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/tunel.frag",
+      "sha256": "89d3bbd5ecca02b3af166034ef3ba43b97b39cfacfa4c05788506b89d14193e1",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/tunel2.frag",
+      "sha256": "80fa2ed518406d29c91d474dc179edc69ee3cfa974d5f4238a4105c4fa2c7f78",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/tunel3.frag",
+      "sha256": "89d3bbd5ecca02b3af166034ef3ba43b97b39cfacfa4c05788506b89d14193e1",
+      "license": "MIT",
+      "source": "Guipper repository (a590c53)"
+    },
+    {
+      "path": "shaders/generative/videosinte.frag",
+      "sha256": "90a22d306080adb9c2581a15ff3d0557a0f530518e439aff228bebdd4fb55e67",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/videosintefxhash.frag",
+      "sha256": "48ec25dfd8119150d052d27ca69bc17f274c226f68af247e16ae361c815a027c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/videosintevuse.frag",
+      "sha256": "90a22d306080adb9c2581a15ff3d0557a0f530518e439aff228bebdd4fb55e67",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/violetaia.frag",
+      "sha256": "837253a68a851eb1b6d3f6a2cf170bfb76dc6639382df9d749ebcfc63e7635fd",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/voronoiinvoronoi.frag",
+      "sha256": "220cafe8e0eb8c0d8df3e0f07f71e10fff57c57636d9c46b1092653368d6d301",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/generative/water.frag",
+      "sha256": "84bc6460918843928b431d4536d37eeec57f79f089c1ea1df9bedf746dfba00f",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/water2.frag",
+      "sha256": "0bfa03f34beefa0fe43440e672b80c404e733ce4b24264caef8a0783eedfe463",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/generative/xraymarching.frag",
+      "sha256": "78b210c13f077c457634de9b9e892e199575b08ec23eff64e02699d01f47cfe8",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/VHStapeeffect.frag",
+      "sha256": "6922e9b5b108a3bd4daf0c23f9b4bab0239537e312497287af2dc22fbc8aa8e5",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/VHStapeeffect2.frag",
+      "sha256": "78bb37bb371e0a6b139325f334ac716b61d17facd4a53df0c7e3fead2c346f55",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/alphaops.frag",
+      "sha256": "8f256dfaad9775c54f1fa4de94337d2fac86a7a7c5e9a862091d1c193d282d44",
+      "license": "MIT",
+      "source": "Guipper repository (828eee6220b5)"
+    },
+    {
+      "path": "shaders/imageprocessing/audience_celeste.frag",
+      "sha256": "b37bb6f5750b2157b5aa6ca515ca65b41b1f15baafc81c95bc973518c35365e6",
+      "license": "MIT",
+      "source": "Guipper repository (eace52a0f876)"
+    },
+    {
+      "path": "shaders/imageprocessing/audience_mosaic.frag",
+      "sha256": "2bd90a64fbd45ec3335728b9c017649fb1d984e35605e7519315b0bec9025434",
+      "license": "MIT",
+      "source": "Guipper repository (23d929553c28)"
+    },
+    {
+      "path": "shaders/imageprocessing/audience_neon.frag",
+      "sha256": "3cb2e819f314932d3793dc22d41e4f70a6c870ee5c9c764dbc767012bb551bdf",
+      "license": "MIT",
+      "source": "Guipper repository (23d929553c28)"
+    },
+    {
+      "path": "shaders/imageprocessing/audience_rgb_split.frag",
+      "sha256": "8b7bac4c16bcc1c781e23abbd2fe95caef5570aacb1ad99fba7aaef634409b00",
+      "license": "MIT",
+      "source": "Guipper repository (23d929553c28)"
+    },
+    {
+      "path": "shaders/imageprocessing/audience_vortex.frag",
+      "sha256": "24b380488289eec167585c1a1aa45a18fc70188f3a7814e0998038f23935e86d",
+      "license": "MIT",
+      "source": "Guipper repository (23d929553c28)"
+    },
+    {
+      "path": "shaders/imageprocessing/audience_waves.frag",
+      "sha256": "516f870f7fd6700536684bcd87c569272030c739432a5c3cab0d3dbfed9701fb",
+      "license": "MIT",
+      "source": "Guipper repository (23d929553c28)"
+    },
+    {
+      "path": "shaders/imageprocessing/autodisplace.frag",
+      "sha256": "31972a657fa1a7756872396ed4b835f906cb7952a5612c682c523485ba1456c5",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/bayerdither.frag",
+      "sha256": "fe624678292b75f71ab9ab434d65c5b4ad3bcf3e1c076161adeb99367dbc10f9",
+      "license": "MIT",
+      "source": "Guipper repository (a15bb0c6cf21)"
+    },
+    {
+      "path": "shaders/imageprocessing/blackandwhite.frag",
+      "sha256": "e813c50b2b48bc9d05c1fc2348db2e42e073f0324a33aa0103795fe7b5634580",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/bloom.frag",
+      "sha256": "c0109b07663cd1c03b61c9fd824f3d09b4c805b2b1548980f7fbb1d74f482305",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/imageprocessing/bloom2.frag",
+      "sha256": "83f847260033e38a90ee0664d1dccfaced07bdb9d2b4932c19aafa1b6b65493f",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/imageprocessing/bloom3.frag",
+      "sha256": "c9bf41869181dcea95084afab4a42e9ce77e33665d12660cfe6a761cd212e2ed",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/imageprocessing/bloom_chroma.frag",
+      "sha256": "e19f6e893ae00537c1c33d1655631e5e261049fd1f1d307d0d2cb656994dea00",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/imageprocessing/brightcontrast.frag",
+      "sha256": "9aef90f1a3aafe709ad4e3ad48639d875a32c238c02914218cb64b2e878d5ef4",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/cgamadness.frag",
+      "sha256": "d820125776b04c28d4aaacf45aca6710b1e2316302d246848b446f660626bffd",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/changefase.frag",
+      "sha256": "db9bdaf0fc8cab2b1b6901b4095398f15751569f3f1dfd1f2e537b3a9ab1f342",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/chromaalpha.frag",
+      "sha256": "9f1d1ce95a5d7f5076f36cdbeebb4b7ba2bd1648d1c1e5c63fc7a87f10a13487",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/chromabw.frag",
+      "sha256": "9a37ebe92a00f56a26c9eb79c30de6b0eeaad3a8eab2aa83c471c7611c2956d8",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/chromakey.frag",
+      "sha256": "0c0f3e6230eff69552c93cb1ea09250cb8130a1957ac79f212c2dfb0c3deca10",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/colorkey.frag",
+      "sha256": "ca7fa2dc71dabe44d34929d32d16c8430cff4ee99c641eb68bd6bae27bba6484",
+      "license": "MIT",
+      "source": "Guipper repository (828eee6220b5)"
+    },
+    {
+      "path": "shaders/imageprocessing/composite.frag",
+      "sha256": "228c44c04cd01be7a6e19207dd45124951d0c6d3f21341f3ebe6d06d6d13c726",
+      "license": "MIT",
+      "source": "Guipper repository (ad5405099ec4)"
+    },
+    {
+      "path": "shaders/imageprocessing/crttube.frag",
+      "sha256": "ef3c7628fdbce0126ab647ae012b9b85adcc8ebe3244aff87c784b62006b0fdf",
+      "license": "MIT",
+      "source": "Guipper repository (ad5405099ec4)"
+    },
+    {
+      "path": "shaders/imageprocessing/darknessrays.frag",
+      "sha256": "f657bb2ebe20dca196f40e9f0ae78f81a04296e474e71a5496f67192b9585d28",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/depth_echo.frag",
+      "sha256": "406a102a3a257f6d2734721137b94aa207210e7c6c52569bc71b56aca83118ac",
+      "license": "MIT",
+      "source": "Guipper repository (cb10d214d185)"
+    },
+    {
+      "path": "shaders/imageprocessing/depth_parallax.frag",
+      "sha256": "61970180a0e34e3f117f832970143cfd76fe492e7555a1a636901ff5eeed468e",
+      "license": "MIT",
+      "source": "Guipper repository (cb10d214d185)"
+    },
+    {
+      "path": "shaders/imageprocessing/depth_topo.frag",
+      "sha256": "b07ad1d94a4da3f779b3825bb2bd23189b2f2cad791655b8257599c2ed2c51ab",
+      "license": "MIT",
+      "source": "Guipper repository (cb10d214d185)"
+    },
+    {
+      "path": "shaders/imageprocessing/displace3d.frag",
+      "sha256": "8d92f7386760d843fe5ab6bddd4a45c4f458d24c767909dfac67a329d717e487",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/displacescalefalopa.frag",
+      "sha256": "f81a7386d3018f65589d72df1a87734bf6bacfa423552c92626c25805f51ff9e",
+      "license": "MIT",
+      "source": "Guipper repository (53f7dc7a485a)"
+    },
+    {
+      "path": "shaders/imageprocessing/emboss.frag",
+      "sha256": "01b8d2affe5ce5b0433d96f62189ec38da755064d33acc605504c4ac74043400",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/extruder.frag",
+      "sha256": "596ae96080dbd20b74001bf2c978200316c3ddfdd0b3e4194ceac49b860cc50c",
+      "license": "MIT",
+      "source": "Guipper repository (4f8d71264d29)"
+    },
+    {
+      "path": "shaders/imageprocessing/fbfalopa.frag",
+      "sha256": "02e36b38eeea2324589d6c22039b1016d6df28521b41ea186eee8d4122253736",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedback_advance.frag",
+      "sha256": "eb169c69308bad201412b483bd3458658bf5ae0ed0ec1b2b3458ccbad2cf5523",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedback_advance3.frag",
+      "sha256": "eb169c69308bad201412b483bd3458658bf5ae0ed0ec1b2b3458ccbad2cf5523",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbackadd.frag",
+      "sha256": "01ad3d3e12487e75b2e720b7a1292d4df3e4d5240a0d0442a37efea8efeef531",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbackadd_advance.frag",
+      "sha256": "8d63f6dc4a681ad6466037a7c2a8179d40d0fd7f50b002fcf480d48a19545824",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbacklimit.frag",
+      "sha256": "c1034c66a88d6688628e0b11a8a25cef8fcce14df9ab77987b78ba278ba6ed7c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbacklimit2.frag",
+      "sha256": "e78edbbe5e71c1b17ce5836dc91527ff86c7c05a9d5958562124b6a78c5cc7e6",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbacklimit_chroma.frag",
+      "sha256": "a13daafacb126128dd527188a21e22d43479fb0d26e92788f868b0ea97c21c58",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbacklimitdisplace.frag",
+      "sha256": "3183eb03e75f964dda597024c1ab2fdc23212d3570dfe4b1a452fffc486fbcbd",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbacklimitdisplace5.frag",
+      "sha256": "0956f3b741d4ef2995a510bed4ea0b30f0503135dc3bb746d7c98bdc9ad58bda",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbacklimitdisplace_chroma.frag",
+      "sha256": "9acca493aafb10fbbc59f545b69526efee4e824034ac798d904dbbf0792de175",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbackmix.frag",
+      "sha256": "7c940d568e6079890fe827bd376926e2d9fdd31f3741c20ebc44de52fd8e9467",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/flip.frag",
+      "sha256": "5c93ed711019a2e22451adf47267510d92652f613a1bad9258549d51a53fdb93",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/fract.frag",
+      "sha256": "774306cf1a73303e3fbd1c209255ff291283dcaf162720ad7aaa2256295d2689",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/fract2.frag",
+      "sha256": "4078fa40b65de0afa5ad172b99fc59a6f2f8c1485ff563b1f03930dbe9cdd4e1",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/gameboyfy.frag",
+      "sha256": "4bf73bf3d453619f157ba99f36007fc519bb8daca1fab34002a822f53d38ef9f",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/imageprocessing/gloss.frag",
+      "sha256": "a86431aacdffa191389427123cc847d6763e07e30a6757c491d2f019df00f112",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/imageprocessing/halftone.frag",
+      "sha256": "44119735961c331757327c307347df402609af3a572287fcd1650500721d372a",
+      "license": "MIT",
+      "source": "Guipper repository (a15bb0c6cf21)"
+    },
+    {
+      "path": "shaders/imageprocessing/huerotate.frag",
+      "sha256": "1dadd7ea54a8632fe1a3a3fe45fe8e40f864eb2fd535bdf692e8d6922066193c",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/invert.frag",
+      "sha256": "1b1f429ff940c09d9eb2541faf4a338dd0bab76c0d6eb290837b59afe82c1150",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/kaleidocopiar.frag",
+      "sha256": "5af5ea2b6ca514e7eeff8abd20c62259d1fca5124f58f7f1a2a86b89d1e22b9d",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/kaleidoscope.frag",
+      "sha256": "34886a8a933f7182990b1f6714bf3856d9458afd6020932cf41fd9452bfb22bb",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/kindofmotionblur.frag",
+      "sha256": "421244fff31c931e4c40b755a587db7c85d9a669757ad6f83c25550752642413",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/limitanddec.frag",
+      "sha256": "3d537f2821478dfde236ee3defc720a696842629dc095d280b04bcf4913c49ed",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/lumakey.frag",
+      "sha256": "7f6417e840de995046ec5b8001534c3d1b8da18f7a9a9f49358550cd28f7bf3f",
+      "license": "MIT",
+      "source": "Guipper repository (828eee6220b5)"
+    },
+    {
+      "path": "shaders/imageprocessing/mapping.frag",
+      "sha256": "7da0351c99fb24351ea7e55d461e9a162cb0071f76f46011a3f78c40119613fd",
+      "license": "MIT",
+      "source": "Guipper repository (1651fa989111)"
+    },
+    {
+      "path": "shaders/imageprocessing/mapping_advanced.frag",
+      "sha256": "7a654abd3b055e3dc1a29d658db9c95531082d1603dc0222c50dc780c348a2f2",
+      "license": "MIT",
+      "source": "Guipper repository (189fad236a0d)"
+    },
+    {
+      "path": "shaders/imageprocessing/mapping_debug.frag",
+      "sha256": "a71a2c7d4857985db9164777587b064cd01f0640088121a0fa475c99c0c37763",
+      "license": "MIT",
+      "source": "Guipper repository (1651fa989111)"
+    },
+    {
+      "path": "shaders/imageprocessing/matrixiterations.frag",
+      "sha256": "5903609491c92db7be83f93edd6385b0a9124b4181250a44ee081c7b29121e97",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/matrixiterations2_colorbuffers.frag",
+      "sha256": "78cc9513b971587355a96a04f191e371d2d0f3b13774987d49db295c8e8450f3",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/mirrorquad.frag",
+      "sha256": "54eabd71c1e049539c320834f31dd2d6aa4f7f5fa378c5d7696d67882df349ae",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/mod1.frag",
+      "sha256": "73a688332ad30dc1b78eced886ce39d6febb92461ec291019f82bc9890917cd9",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/imageprocessing/mod2.frag",
+      "sha256": "415790af15195dcdc8f84b12ae0979d759fde916aaf101a71ac1da480857c3a6",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/imageprocessing/multiply.frag",
+      "sha256": "9254f1ae3cf65f7ae32d923ceeb40587b64902880590bd52b5c1c4481165127b",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/noisepartysimage.frag",
+      "sha256": "abbf4655aed0a7e8759bbf6fb05a9c97150c17623e6b20f56fe50810e149f042",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/imageprocessing/oldvideo.frag",
+      "sha256": "33887d99ce1b7c988856c9c1b10abd63140481cc5a4663e5abba1f85dd159072",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/perspective.frag",
+      "sha256": "0b1fff325b527eca5067b1c87c51fb2fe283d3b8caa7d6c066b5e444b7c40e96",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/planedisplace.frag",
+      "sha256": "31ecf590990e982f57683c4c1d16eec6dc97e255966d06658f211e6333e7c638",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/quadwarp.frag",
+      "sha256": "84bc583984ad9bb415bf1007b76b2e17defbc6b902269f3fc1694799fe4b47c3",
+      "license": "MIT",
+      "source": "Guipper repository (9396ccace061)"
+    },
+    {
+      "path": "shaders/imageprocessing/radialblur_advance.frag",
+      "sha256": "9f50ef5684242eabb77a2dba0dd23453f8fdd72cd872e57bb10c2c7bbe35ae83",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/radialblur_dof.frag",
+      "sha256": "9e62e12d129b3700c85b94c0c9868d18d3cd1f0e904436a57afb8fffe9b3cbb5",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/radialcga.frag",
+      "sha256": "47b27d2af10364a887e0a92699b1fc609eaf0a7d495dc8097eb60207e518c577",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/radialinversion.frag",
+      "sha256": "d60c8e6d874a12172d6feac843eab91075293018161910fbaa7af9f9f4e89450",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/rage.frag",
+      "sha256": "d4311c0ec647816a370b696b9deee16bf1e960f43a935c099901eed47c2210bc",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/randomdither.frag",
+      "sha256": "fde7c004034a031b0c1b8f47a71917bac01e934dba3e3be16ebb578e44e89101",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/rays.frag",
+      "sha256": "0044164854fb30dd559b8490e7abb0442f174fa5e07e15da17d50f13788a957b",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/recolor.frag",
+      "sha256": "fc2db33ff5c98d1d3e55c0a9d36904bdcfb1acf71b9420545d9a3d253ed3f199",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/rompio.frag",
+      "sha256": "9fd36e5e43d295aea5fcac1247d4ccf2f51658147eb7dac2e1cc0eed53a61d10",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/rotate.frag",
+      "sha256": "cd03107d8336fa97da80f667717137c72eb21888380d625c7c6d8208e72989b6",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/rotatecolor.frag",
+      "sha256": "97e7bf098fb4b05fda54026017372b258b0491451c5817af259445ababc60a40",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/imageprocessing/rotateiterations.frag",
+      "sha256": "3831896aef407b1b13d4d59e20855966d3c74c4d8babde56783d3ca0722c37e3",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/saturationbrightness.frag",
+      "sha256": "12b765ad79b74a809788b8e549d394900d83f2679ebd17cd16dadf98a7c57f62",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/scale.frag",
+      "sha256": "3ae42e1c113d965e4b01730827848339478cbcc9aa4ff8ec68e0469541fe3d63",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/shapematte.frag",
+      "sha256": "420be1f5dfb5d9a4042b4205113150b5c07fbdaeb2d2aef0211c45bd8454206a",
+      "license": "MIT",
+      "source": "Guipper repository (828eee6220b5)"
+    },
+    {
+      "path": "shaders/imageprocessing/signalfault.frag",
+      "sha256": "83d029a53c595863e3edd62354934f2a32bfafd476f8c7e86449a54045e8c0cb",
+      "license": "MIT",
+      "source": "Guipper repository (ad5405099ec4)"
+    },
+    {
+      "path": "shaders/imageprocessing/signalwarp.frag",
+      "sha256": "3fac5791226f32cb5c6dc2688fb3946e44d1f077bc799ff0121db5679746db67",
+      "license": "MIT",
+      "source": "Guipper repository (ad5405099ec4)"
+    },
+    {
+      "path": "shaders/imageprocessing/simplevaporwavefilter.frag",
+      "sha256": "082697e17bca4efbb54f57ad167b22404a0781f830b97ee51eef01b88ac7ddcd",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/imageprocessing/sinfy.frag",
+      "sha256": "23c1f8651c9b05e53a73df4ce84142f9de0f2dee3e17f4e679be89211073edc0",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/imageprocessing/sinfy2.frag",
+      "sha256": "0a1a2ce6ffbdfd34d3b67d4eae0720599b69f26dd64304c418b15dd5d9026d9e",
+      "license": "MIT",
+      "source": "Guipper repository (1942f5163291)"
+    },
+    {
+      "path": "shaders/imageprocessing/slitscan.frag",
+      "sha256": "9441cebb5bafb9fef813af51f37316a402a747d845a88f1996026c6684fad888",
+      "license": "MIT",
+      "source": "Guipper repository (f1938c16c9b9)"
+    },
+    {
+      "path": "shaders/imageprocessing/smoothstep.frag",
+      "sha256": "f99900075398e17ce874a47db724feb616a2c038e57f58ddbb4a286647fa56ec",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
+    },
+    {
+      "path": "shaders/imageprocessing/sphereextrude.frag",
+      "sha256": "d359b5f8d48caf0a16bf2d336d95761c37e78a6db6f10e3902afdb76da31292e",
+      "license": "MIT",
+      "source": "Guipper repository (0863c3283d01)"
+    },
+    {
+      "path": "shaders/imageprocessing/sphereextrude2.frag",
+      "sha256": "a7d9f1db0dec7cb5e63b340192ad0bb7e903c0a2cf206e910c8843aba0643785",
+      "license": "MIT",
+      "source": "Guipper repository (0863c3283d01)"
+    },
+    {
+      "path": "shaders/imageprocessing/sphereextrude3.frag",
+      "sha256": "d359b5f8d48caf0a16bf2d336d95761c37e78a6db6f10e3902afdb76da31292e",
+      "license": "MIT",
+      "source": "Guipper repository (0863c3283d01)"
+    },
+    {
+      "path": "shaders/imageprocessing/transform.frag",
+      "sha256": "64e4772dcf5cb2e39256b5753b8325b885968fd467f82458746060b2ecdd1d9d",
+      "license": "MIT",
+      "source": "Guipper repository (e2cfab8d23bb)"
+    },
+    {
+      "path": "shaders/imageprocessing/vignette.frag",
+      "sha256": "c8dcef682fa93fda2ce4636c21a434caa475b5086dc4bc726b901430310de179",
+      "license": "MIT",
+      "source": "Guipper repository (3ae685addf0a)"
     }
   ]
 }

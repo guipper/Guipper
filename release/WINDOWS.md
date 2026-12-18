@@ -25,6 +25,12 @@ CHANGELOG y el archivo `release/NOTES_WINDOWS_BETA<N>.md` de la beta. El workflo
 selecciona las notas por el número de beta en VERSION. Una release existente no
 se reemplaza y los canales de actualización automática no se modifican.
 
+Desde beta.10, el instalador incorpora la biblioteca clásica por ruta y hash
+en `release/assets.json`. El ZIP de shaders se genera del mismo staging, sin
+copiar datos del perfil ni los shaders internos. Los cambios de recursos
+requieren revisar su origen y actualizar sus hashes. El catálogo bilingüe
+opcional y la selección de curación no filtran la biblioteca clásica.
+
 La comprobación automática instala y desinstala en un directorio temporal y
 compara los archivos con el staging. No equivale a probar GPU, cámaras o NDI
 en una computadora Windows real; esos límites deben figurar en las notas.
