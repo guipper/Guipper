@@ -57,7 +57,8 @@ jobs:
           $Hash = (Get-FileHash $Installer -Algorithm SHA256).Hash.ToLower()
           "$Hash  Guipper-$Version-windows-x64.exe" | Set-Content -Encoding utf8NoBOM dist/SHA256SUMS.txt
           Copy-Item VERSION dist/VERSION
-          Copy-Item release/NOTES_WINDOWS_BETA8.md dist/RELEASE_NOTES.md
+          if ($Version -notmatch '^\d+\.\d+\.\d+-beta\.(\d+)$') { throw "Expected a Windows beta version, got $Version" }
+          Copy-Item "release/NOTES_WINDOWS_BETA$($Matches[1]).md" dist/RELEASE_NOTES.md -ErrorAction Stop
           Copy-Item release/windows-build.lock.json dist/windows-build.lock.json
       - uses: actions/upload-artifact@v4
         with:

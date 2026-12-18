@@ -92,6 +92,30 @@
       "source": "Guipper repository"
     },
     {
+      "path": "shaders/imageprocessing/asciishader.frag",
+      "sha256": "b33b1f5c86c7e77994d6fb541116a158cdbdd6c24f1134b2a2f4a8200ea75445",
+      "license": "MIT",
+      "source": "Guipper aa4edd8 (5x7 implementation and glyphs), see THIRD_PARTY.md"
+    },
+    {
+      "path": "shaders/imageprocessing/edges.frag",
+      "sha256": "4ff22a6253d40c4daa12135d145a0c5a20d6a69845d59409230d384f289daa73",
+      "license": "MIT",
+      "source": "Guipper e291650"
+    },
+    {
+      "path": "shaders/imageprocessing/lighting3D.frag",
+      "sha256": "e6a4fa3282aa28ce45d06d7b09bcdd70a6b778da3e0de73f3ac76998da48c09b",
+      "license": "MIT",
+      "source": "Guipper 6c99a69"
+    },
+    {
+      "path": "shaders/imageprocessing/feedbacklimitdisplace4.frag",
+      "sha256": "064cac2be8c7364ec5595691edec8d1e3843a31bbb9a5898d02ebbbad38cdb95",
+      "license": "MIT",
+      "source": "Guipper 1d943da"
+    },
+    {
       "path": "img/design/componentes/actual.png",
       "sha256": "d517aeab4ef6a5877d1b8d39047ea1535298619ddce50d3d4cc9e65863e37aa9",
       "license": "MIT",

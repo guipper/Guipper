@@ -39,7 +39,7 @@ bool ofApp::releaseActionEnabled(int action) {
     case 5: return !busy;
     case 6: return true;
     case 7: return state==jp::UpdateState::Available && !updates.status().version.empty();
-    case 8: return !updates.status().notesUrl.empty();
+    case 8: return true;
     default: return false;
     }
 }
@@ -92,7 +92,12 @@ void ofApp::releaseAction(int action) {
         break;
     }
     case 7: updates.skip(); saveReleasePreferences(); break;
-    case 8: ofLaunchBrowser(updates.status().notesUrl); break;
+    case 8: {
+        const auto notes = updates.status().notesUrl;
+        // Manual releases may be newer than the signed update channel.
+        ofLaunchBrowser(notes.empty() ? "https://github.com/guipper/Guipper/releases" : notes);
+        break;
+    }
     default: break;
     }
 }
@@ -188,9 +193,12 @@ void ofApp::drawReleasePanel() {
         for (const auto& line:messageLines) {font_p.drawString(line,left,y);y+=18;}
         y+=12;
     }
+    const std::string notesLabel=status.notesUrl.empty()
+        ? (es ? "Versiones en GitHub" : "GitHub releases")
+        : (es ? "Ver novedades" : "Release notes");
     const std::vector<std::string> labels=es?
-        std::vector<std::string>{"Buscar", "Descargar", "Guardar e instalar", "Posponer / cancelar", std::string("Consulta diaria: ")+(updates.automatic?"activada":"desactivada"), "Canal: "+updates.channel+" (cambiar)", "Exportar diagnóstico", "Omitir versión", "Ver novedades"}:
-        std::vector<std::string>{"Check for updates", "Download", "Save and install", "Postpone / cancel", std::string("Daily checks: ")+(updates.automatic?"on":"off"), "Channel: "+updates.channel+" (switch)", "Export diagnostics", "Skip version", "Release notes"};
+        std::vector<std::string>{"Buscar", "Descargar", "Guardar e instalar", "Posponer / cancelar", std::string("Consulta diaria: ")+(updates.automatic?"activada":"desactivada"), "Canal: "+updates.channel+" (cambiar)", "Exportar diagnóstico", "Omitir versión", notesLabel}:
+        std::vector<std::string>{"Check for updates", "Download", "Save and install", "Postpone / cancel", std::string("Daily checks: ")+(updates.automatic?"on":"off"), "Channel: "+updates.channel+" (switch)", "Export diagnostics", "Skip version", notesLabel};
     const int primary=status.state==jp::UpdateState::Available?1:(status.state==jp::UpdateState::Ready?2:0);
     auto button=[&](int action,float bx,float by,float bw) {
         releaseButtons[action]=ofRectangle(bx,by,bw,buttonHeight);

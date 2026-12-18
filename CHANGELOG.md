@@ -7,6 +7,12 @@ límites se registran por separado en `mds/PRUEBA_*.md`.
 
 ## Sin publicar
 
+## [0.1.0-beta.9](https://github.com/guipper/Guipper/releases/tag/v0.1.0-beta.9) — 2026-12-18
+
+- El instalador de Windows x64 incluye cuatro efectos en IMPORT. ASCII convierte la imagen en caracteres, Edges dibuja contornos de neón, Lighting3D agrega relieve y reflejos, y FeedbackLimitDisplace4 genera estelas con movimiento y tinte.
+- F10 ofrece **Versiones en GitHub** cuando el canal de actualización no tiene notas para mostrar. Se mantiene la verificación de firmas para las descargas dentro de Guipper.
+- Las copias personales de los shaders se conservan al instalar la nueva versión.
+
 ## [0.1.0-beta.8](https://github.com/guipper/Guipper/releases/tag/v0.1.0-beta.8) — 2026-12-04
 
 - Nuevo instalador Windows x64 generado en GitHub Actions con SDK y runtime verificados. Descarga manual; los canales automáticos conservan su versión publicada.

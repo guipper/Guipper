@@ -21,7 +21,8 @@ anteriores; no copia composiciones del checkout.
 Un push a una rama `release/windows-*` compila, prueba el empaquetado y publica
 una nueva prerelease con instalador y SHA256. La ejecución manual solo publica
 si se activa `publish`. Antes de usarlo, actualizar VERSION, `jp_version.h`,
-CHANGELOG y las notas de la versión en el workflow. Una release existente no
+CHANGELOG y el archivo `release/NOTES_WINDOWS_BETA<N>.md` de la beta. El workflow
+selecciona las notas por el número de beta en VERSION. Una release existente no
 se reemplaza y los canales de actualización automática no se modifican.
 
 La comprobación automática instala y desinstala en un directorio temporal y
